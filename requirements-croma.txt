@@ -1,2 +1,3 @@
+# Tailgap CROMA experiment dependencies
 -e .[models,geo]
 einops>=0.6

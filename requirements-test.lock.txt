@@ -1,3 +1,4 @@
+# Tailgap locked test dependencies
 # Verified Python 3.12 CPU environment. GPU/model environments are separate.
 --extra-index-url https://download.pytorch.org/whl/cpu
 affine==3.0.1

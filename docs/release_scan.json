@@ -1,7 +1,7 @@
 {
   "status": "pass",
   "file_count": 363,
-  "payload_bytes_excluding_generated_reports": 4162643,
+  "payload_bytes_excluding_generated_reports": 4162915,
   "counts_by_top_level": {
     ".gitattributes": 1,
     ".gitignore": 1,

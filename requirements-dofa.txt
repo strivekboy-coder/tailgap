@@ -1,3 +1,4 @@
+# Tailgap DOFA experiment dependencies
 # Install in a separate model environment; this is not the CPU test lock.
 -e .[models,geo]
 timm==1.0.15
