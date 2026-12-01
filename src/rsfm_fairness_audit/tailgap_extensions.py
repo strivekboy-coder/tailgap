@@ -11,8 +11,8 @@ import numpy as np
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol
 from rsfm_fairness_audit.config import load_yaml
 from rsfm_fairness_audit.formal_outputs import file_sha256
-from rsfm_fairness_audit.geobwer import audit_rows
-from rsfm_fairness_audit.geobwer_uncertainty import (
+from rsfm_fairness_audit.tailgap import audit_rows
+from rsfm_fairness_audit.tailgap_uncertainty import (
     apply_selective_threshold,
     crc_audit_rows,
     fit_false_negative_crc,
@@ -247,7 +247,7 @@ def _audit_and_write(
         n_bootstrap=n_bootstrap,
         seed=seed,
     )
-    artifacts = audit.to_report(output_dir / "geobwer")
+    artifacts = audit.to_report(output_dir / "tailgap")
     artifacts["derived_audit_table"] = table
     return artifacts
 
@@ -347,7 +347,7 @@ def run_multiclass_uncertainty_suite(
     base = _protocol(protocol)
     if base.audit_measure != "balanced":
         raise ExtensionAuditError(
-            "Selective-GeoBWER currently requires audit_measure=balanced so the source-population "
+            "Selective-Tailgap currently requires audit_measure=balanced so the source-population "
             "group measure is unchanged after abstention."
         )
     (
@@ -624,7 +624,7 @@ def run_multiclass_uncertainty_suite(
                 "selective_risk": float(np.mean([row["risk"] for row in retained])),
                 "minimum_group_coverage": minimum_group_coverage,
                 "zero_accepted_groups": zero_groups,
-                "selective_geobwer_identified": zero_groups == 0,
+                "selective_tailgap_identified": zero_groups == 0,
                 "confidence_threshold": selective_model.confidence_threshold,
                 "protocol_hash": extension_protocol.signature,
             }
@@ -653,7 +653,7 @@ def run_multilabel_uncertainty_suite(
     base = _protocol(protocol)
     if base.audit_measure != "balanced":
         raise ExtensionAuditError(
-            "Selective-GeoBWER currently requires audit_measure=balanced so the source-population "
+            "Selective-Tailgap currently requires audit_measure=balanced so the source-population "
             "group measure is unchanged after abstention."
         )
     (
@@ -785,7 +785,7 @@ def run_multilabel_uncertainty_suite(
                 "selective_risk": float(np.mean([row["risk"] for row in retained])),
                 "minimum_group_coverage": minimum_group_coverage,
                 "zero_accepted_groups": zero_groups,
-                "selective_geobwer_identified": zero_groups == 0,
+                "selective_tailgap_identified": zero_groups == 0,
                 "protocol_hash": selective_protocol.signature,
             }
         )
@@ -816,7 +816,7 @@ def run_segmentation_uncertainty_suite(
     base = _protocol(protocol)
     if base.audit_measure != "balanced":
         raise ExtensionAuditError(
-            "Selective-GeoBWER currently requires audit_measure=balanced so the source-population "
+            "Selective-Tailgap currently requires audit_measure=balanced so the source-population "
             "group measure is unchanged after abstention."
         )
     test_rows = read_csv_rows(Path(test_formal_dir) / "formal_audit_table.csv")
@@ -1029,7 +1029,7 @@ def run_segmentation_uncertainty_suite(
                 "selective_risk": float(np.mean([row["risk"] for row in retained])),
                 "minimum_group_coverage": minimum_group_coverage,
                 "zero_accepted_groups": zero_groups,
-                "selective_geobwer_identified": zero_groups == 0,
+                "selective_tailgap_identified": zero_groups == 0,
                 "confidence_threshold": selective_model.confidence_threshold,
                 "protocol_hash": selective_protocol.signature,
             }
@@ -1112,7 +1112,7 @@ def run_multiclass_spatial_upgrade(
     manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.multiclass_spatial_calibration_upgrade.v1",
+                "schema": "tailgap.multiclass_spatial_calibration_upgrade.v1",
                 "split_role": str(np.asarray(arrays["split_role"]).reshape(-1)[0]),
                 "test_rows_used": False,
                 "probabilities_sha256": file_sha256(enriched),

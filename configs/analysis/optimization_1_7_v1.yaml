@@ -1,4 +1,4 @@
-schema: geobwer.optimization_1_7.protocol.v1
+schema: tailgap.optimization_1_7.protocol.v1
 scope:
   implemented: [1, 2, 3, 4, 5, 6, 7]
   explicitly_not_started: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
@@ -12,7 +12,7 @@ evidence_policy:
 distribution_comparator:
   deployment_weighting: equal_fixed_slice_universe
   beta_profile: [0.05, 0.10, 0.20, 0.30]
-  main_metrics: [mean_risk, weighted_std, worst_mean_gap, geobwer]
+  main_metrics: [mean_risk, weighted_std, worst_mean_gap, tailgap]
   appendix_metrics: [weighted_variance, weighted_mad, weighted_iqr, max_min_gap]
   primary_beta: 0.10
   support:
@@ -41,7 +41,7 @@ label_budget:
     require_fixed_test_support: true
     report_endpoint_change: 0.05_to_1.00
     inference_role: descriptive_seed_sensitivity
-  figures: [macro_ap_curve, macro_f1_curve, mean_risk_curve, geobwer_curve]
+  figures: [macro_ap_curve, macro_f1_curve, mean_risk_curve, tailgap_curve]
 
 paired_sensor_shift:
   model: TerraMind-1.0-base
@@ -58,7 +58,7 @@ paired_sensor_shift:
   paired_sample_ids: required
   paired_targets: required
   paired_country_and_source_tile: required
-  report: [absolute_ood_drop, delta_mean_risk, delta_tail_risk, delta_geobwer, tail_acceleration, levelling_down]
+  report: [absolute_ood_drop, delta_mean_risk, delta_tail_risk, delta_tailgap, tail_acceleration, levelling_down]
   effective_robustness_term: forbidden_without_earthshift_reference_regression
   preflight:
     embedding_cache_lineage_manifests: required

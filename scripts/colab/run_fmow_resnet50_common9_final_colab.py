@@ -24,7 +24,7 @@ def _seeds(value: str) -> tuple[int, ...]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Formal multi-seed common-9-band ResNet-50 fMoW-Sentinel GeoBWER baseline."
+        description="Formal multi-seed common-9-band ResNet-50 fMoW-Sentinel Tailgap baseline."
     )
     parser.add_argument("--metadata-csv", type=Path, required=True)
     parser.add_argument("--data-root", type=Path, required=True)
@@ -38,7 +38,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--protocol",
         type=Path,
-        default=PROJECT_ROOT / "configs/geobwer/fmow_sentinel.yaml",
+        default=PROJECT_ROOT / "configs/tailgap/fmow_sentinel.yaml",
     )
     parser.add_argument("--seeds", type=_seeds, default=(42, 73, 101))
     parser.add_argument("--max-epochs", type=int, default=100)
@@ -62,7 +62,7 @@ def main() -> None:
             data_root=args.data_root,
             output_dir=args.output_dir,
             persistent_output_dir=args.persistent_output_dir,
-            geobwer_protocol=args.protocol,
+            tailgap_protocol=args.protocol,
             geography_contract=args.geography_contract,
             seeds=args.seeds,
             max_epochs=args.max_epochs,

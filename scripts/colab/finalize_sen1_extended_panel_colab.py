@@ -24,7 +24,7 @@ def _seeds(value: str) -> tuple[int, ...]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Finalize the common-scale TerraMind/baseline/Prithvi Sen1 GeoBWER panel."
+        description="Finalize the common-scale TerraMind/baseline/Prithvi Sen1 Tailgap panel."
     )
     parser.add_argument("--terramind-root", type=Path, required=True)
     parser.add_argument("--supervised-root", type=Path, required=True)
@@ -35,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--protocol",
         type=Path,
-        default=PROJECT_ROOT / "configs/geobwer/sen1floods11.yaml",
+        default=PROJECT_ROOT / "configs/tailgap/sen1floods11.yaml",
     )
     parser.add_argument("--seeds", type=_seeds, default=(42, 73, 101))
     parser.add_argument("--audit-bootstrap", type=int, default=2000)

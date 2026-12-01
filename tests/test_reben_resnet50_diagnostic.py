@@ -260,7 +260,7 @@ def test_insufficient_diagnostic_support_writes_manifest_instead_of_fallback(
     tmp_path: Path,
 ) -> None:
     diagnostics = {
-        "schema": "geobwer.reben.diagnostic_sampling.v1",
+        "schema": "tailgap.reben.diagnostic_sampling.v1",
         "formal_evidence": False,
         "status": "insufficient_selection_groups",
         "selected_group_count": 1,
@@ -307,7 +307,7 @@ def _write_complete_seed_fixture(
 ) -> Path:
     run_dir = config.output_dir / campaign._mode_slug(mode) / f"seed_{seed}"
     formal_dir = run_dir / "formal_outputs"
-    (run_dir / "geobwer").mkdir(parents=True)
+    (run_dir / "tailgap").mkdir(parents=True)
     (run_dir / "uncertainty_extensions").mkdir(parents=True)
     formal_dir.mkdir(parents=True)
     probabilities = np.full((2, 19), 0.25, dtype=np.float32)
@@ -337,7 +337,7 @@ def _write_complete_seed_fixture(
         encoding="utf-8",
     )
     formal_manifest = {
-        "output_schema": "geobwer.multilabel.v1",
+        "output_schema": "tailgap.multilabel.v1",
         "row_count": 2,
         "protocol": protocol.to_dict(),
         "protocol_hash": protocol.signature,
@@ -378,7 +378,7 @@ def _write_complete_seed_fixture(
         run_dir / "metrics_summary.csv",
         [{"sensor_mode": mode, "seed": seed, "micro_f1": 0.5}],
     )
-    campaign.write_csv(run_dir / "geobwer" / "geobwer_summary.csv", [{"bwer": 0.1}])
+    campaign.write_csv(run_dir / "tailgap" / "tailgap_summary.csv", [{"bwer": 0.1}])
     campaign.write_csv(
         run_dir / "uncertainty_extensions" / "uncertainty_summary.csv",
         [{"extension": "crc"}],
@@ -405,7 +405,7 @@ def test_valid_completion_contract_skips_all_completed_seeds(
         sensor_modes=("S1",),
         seeds=(42, 73, 101),
     )
-    protocol = BWERProtocol.from_mapping(load_yaml(config.geobwer_protocol))
+    protocol = BWERProtocol.from_mapping(load_yaml(config.tailgap_protocol))
     for seed in config.seeds:
         _write_complete_seed_fixture(
             config,
@@ -436,7 +436,7 @@ def test_operational_loader_settings_do_not_change_completion_signature(
     metadata = tmp_path / "metadata.parquet"
     metadata.write_bytes(b"metadata")
     protocol = BWERProtocol.from_mapping(
-        load_yaml(Path("configs/geobwer/reben.yaml"))
+        load_yaml(Path("configs/tailgap/reben.yaml"))
     )
     base = RebenResNet50Config(
         lmdb_root=tmp_path / "lmdb",
@@ -608,7 +608,7 @@ def test_missing_or_mismatched_completion_contract_is_not_accepted(
         sensor_modes=("S1",),
         seeds=(42, 73, 101),
     )
-    protocol = BWERProtocol.from_mapping(load_yaml(config.geobwer_protocol))
+    protocol = BWERProtocol.from_mapping(load_yaml(config.tailgap_protocol))
     run_dir = config.output_dir / "s1" / "seed_42"
     valid, reason, _ = campaign._validate_seed_completion_contract(
         config,
@@ -655,7 +655,7 @@ def test_v042_complete_artifacts_are_attested_once_then_skipped(
         sensor_modes=("S1",),
         seeds=(42, 73, 101),
     )
-    protocol = BWERProtocol.from_mapping(load_yaml(config.geobwer_protocol))
+    protocol = BWERProtocol.from_mapping(load_yaml(config.tailgap_protocol))
     marker = _write_complete_seed_fixture(
         config,
         mode="S1",

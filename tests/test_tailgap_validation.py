@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from rsfm_fairness_audit.geobwer_validation import _property_checks, _simulated_panel
+from rsfm_fairness_audit.tailgap_validation import _property_checks, _simulated_panel
 
 import numpy as np
 

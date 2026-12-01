@@ -22,11 +22,11 @@ def test_distribution_metrics_reports_variance_and_tail_separately() -> None:
     result = distribution_metrics({"a": 0.1, "b": 0.1, "c": 0.1, "d": 0.4})
     assert result["weighted_std"] > 0
     assert result["weighted_variance"] == pytest.approx(result["weighted_std"] ** 2)
-    assert result["geobwer_beta_0_10"] > 0
+    assert result["tailgap_beta_0_10"] > 0
     assert len(result["profile"]) == 4
     assert result["weighted_sd"] == result["weighted_std"]
     assert result["worst_minus_mean"] == result["worst_mean_gap"]
-    assert result["geobwer"] == result["geobwer_beta_0_10"]
+    assert result["tailgap"] == result["tailgap_beta_0_10"]
 
 
 def test_probability_diagnostics_separate_threshold_and_collapse_signatures() -> None:
@@ -47,7 +47,7 @@ def test_counterexamples_include_levelling_down() -> None:
     before = rows["levelling_down_before"]
     after = rows["levelling_down_after"]
     assert after["mean_risk"] > before["mean_risk"]
-    assert after["geobwer_beta_0_10"] < before["geobwer_beta_0_10"]
+    assert after["tailgap_beta_0_10"] < before["tailgap_beta_0_10"]
 
 
 def _write_split(root: Path, split: str, ids: list[str]) -> None:
@@ -69,7 +69,7 @@ def _write_split(root: Path, split: str, ids: list[str]) -> None:
     )
     sensor = "S1" if root.name.lower() == "s1" else "S2"
     (target / "embedding_cache_manifest.json").write_text(json.dumps({
-        "schema": "geobwer.reben.embedding_cache.v1",
+        "schema": "tailgap.reben.embedding_cache.v1",
         "cache_signature": f"{sensor}:{split}",
         "lineage": {"adapter": {
             "model_name": "terramind_v1_base", "model_release": "v1",
@@ -130,7 +130,7 @@ def _write_croma_split(root: Path, split: str, ids: list[str], sensor: str) -> N
     )
     modality, key = ("optical", "optical_GAP") if sensor == "S2" else ("SAR", "SAR_GAP")
     (target / "embedding_cache_manifest.json").write_text(json.dumps({
-        "schema": "geobwer.reben.embedding_cache.v1",
+        "schema": "tailgap.reben.embedding_cache.v1",
         "cache_signature": f"CROMA:{sensor}:{split}",
         "lineage": {
             "adapter": {
@@ -221,7 +221,7 @@ def test_label_budget_postprocess_audits_nested_grid_and_writes_figures(tmp_path
                 "total_independent_units": 4, "selected_samples": count, "test_samples": 8,
                 "macro_ap": 0.6 + 0.1 * budget, "macro_f1": 0.5 + 0.1 * budget,
                 "mean_risk": 0.3 - 0.1 * budget, "tail_risk_beta_0_10": 0.4 - 0.1 * budget,
-                "geobwer_beta_0_10": 0.1,
+                "tailgap_beta_0_10": 0.1,
             })
             selections.extend({"seed": seed, "budget_fraction": budget, "independent_unit_id": unit} for unit in units[:count])
     write_csv(output / "label_budget_curves.csv", rows)
@@ -263,11 +263,11 @@ def test_paired_shift_postprocess_requires_complete_paired_outputs(tmp_path: Pat
             summaries.append({
                 "seed": seed, "domain": domain, "macro_ap": 0.8 - offset,
                 "macro_f1": 0.7 - offset, "mean_risk": 0.2 + offset,
-                "tail_risk_beta_0_10": 0.3 + offset, "geobwer_beta_0_10": 0.1,
+                "tail_risk_beta_0_10": 0.3 + offset, "tailgap_beta_0_10": 0.1,
             })
         deltas.append({
             "seed": seed, "delta_mean_risk": 0.1, "delta_tail_risk": 0.1,
-            "delta_geobwer": 0.0, "tail_acceleration_minus_mean": 0.0,
+            "delta_tailgap": 0.0, "tail_acceleration_minus_mean": 0.0,
             "levelling_down_flag": False,
         })
         label_deltas.append({"seed": seed, "slice_axis": "label", "slice_value": "forest", "delta_risk": 0.05})

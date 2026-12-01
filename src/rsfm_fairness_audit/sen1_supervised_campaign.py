@@ -43,7 +43,7 @@ SENSOR_MODES = ("S1", "S2", "S1+S2")
 MODE_CHANNELS = {"S1": 2, "S2": 13, "S1+S2": 15}
 FORMAL_MASK_VALUES = {-1, 0, 1}
 IMPUTATION_POLICY = SEN1_IMPUTATION_POLICY
-AMP_OVERFLOW_POLICY_SCHEMA = "geobwer.sen1floods11.amp_overflow.v1"
+AMP_OVERFLOW_POLICY_SCHEMA = "tailgap.sen1floods11.amp_overflow.v1"
 AMP_MAX_CONSECUTIVE_OVERFLOWS = 3
 AMP_MAX_TOTAL_OVERFLOWS = 20
 
@@ -323,7 +323,7 @@ def compute_train_normalization(
     mean = total / count
     variance = np.maximum(square / count - np.square(mean), 1e-12)
     return {
-        "schema": "geobwer.sen1floods11.train_normalization.v4",
+        "schema": "tailgap.sen1floods11.train_normalization.v4",
         "sensor_mode": mode,
         "selection_split": "official_train",
         "test_rows_used": False,
@@ -450,7 +450,7 @@ def _build_input_quality_contract(
             "records": records,
         }
     return {
-        "schema": "geobwer.sen1floods11.input_quality.v2",
+        "schema": "tailgap.sen1floods11.input_quality.v2",
         "sensor_mode": mode,
         "imputation_policy": IMPUTATION_POLICY,
         "normalization_selection_split": "official_train",
@@ -1276,7 +1276,7 @@ def _train_seed(
         quality_binding_path.write_text(
             json.dumps(
                 {
-                    "schema": "geobwer.sen1floods11.input_quality_binding.v1",
+                    "schema": "tailgap.sen1floods11.input_quality_binding.v1",
                     "split": split,
                     "split_role": (
                         "standard_test" if split == "test" else split
@@ -1304,7 +1304,7 @@ def _train_seed(
         support_path.write_text(
             json.dumps(
                 {
-                    "schema": "geobwer.sen1floods11.probability_support.v1",
+                    "schema": "tailgap.sen1floods11.probability_support.v1",
                     "split": split,
                     "sensor_mode": mode,
                     "input_quality_binding": str(quality_binding_path),
@@ -1341,7 +1341,7 @@ def _train_seed(
     manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.supervised_resnet34_unet.v6",
+                "schema": "tailgap.sen1floods11.supervised_resnet34_unet.v6",
                 **code_identity,
                 "formal_evidence": config.diagnostic_max_samples is None,
                 "architecture": "resnet34_unet",
@@ -1423,7 +1423,7 @@ def _reuse_completed_seed(
     overflow_records = payload.get("amp_overflow_records")
     overflow_journal = run_dir / "amp_overflow_journal.json"
     if (
-        payload.get("schema") != "geobwer.sen1floods11.supervised_resnet34_unet.v6"
+        payload.get("schema") != "tailgap.sen1floods11.supervised_resnet34_unet.v6"
         or str(payload.get("package_version", "")) != "0.4.28"
         or not _is_git_sha1(str(payload.get("code_commit", "")))
         or str(payload.get("sensor_mode")) != mode
@@ -1497,7 +1497,7 @@ def _reuse_completed_seed(
         manifest_support = payload.get("split_support", {}).get(split, {})
         if (
             support.get("schema")
-            != "geobwer.sen1floods11.probability_support.v1"
+            != "tailgap.sen1floods11.probability_support.v1"
             or int(support.get("row_count", -1)) != expected
             or int(support.get("aggregate_valid_pixel_count", 0)) <= 0
             or str(manifest_support.get("support_contract_sha256", ""))
@@ -1526,7 +1526,7 @@ def _reuse_completed_seed(
 def run_sen1_supervised_campaign(config: Sen1SupervisedConfig) -> dict[str, Any]:
     """Train all protocol-matched modes/seeds and export complete maps.
 
-    Formal GeoBWER is intentionally a later stage: common spatial-block
+    Formal Tailgap is intentionally a later stage: common spatial-block
     calibration must first see validation exports from TerraMind, these
     baselines, and any external Prithvi reference.
     """
@@ -1592,7 +1592,7 @@ def run_sen1_supervised_campaign(config: Sen1SupervisedConfig) -> dict[str, Any]
             normalization = json.loads(normalization_path.read_text(encoding="utf-8"))
             if (
                 normalization.get("schema")
-                != "geobwer.sen1floods11.train_normalization.v4"
+                != "tailgap.sen1floods11.train_normalization.v4"
                 or normalization.get("sensor_mode") != mode
                 or normalization.get("selection_split") != "official_train"
                 or normalization.get("test_rows_used") is not False
@@ -1645,7 +1645,7 @@ def run_sen1_supervised_campaign(config: Sen1SupervisedConfig) -> dict[str, Any]
             )
             if (
                 quality_contract.get("schema")
-                != "geobwer.sen1floods11.input_quality.v2"
+                != "tailgap.sen1floods11.input_quality.v2"
                 or quality_contract.get("sensor_mode") != mode
                 or quality_contract.get("imputation_policy")
                 != IMPUTATION_POLICY
@@ -1731,7 +1731,7 @@ def run_sen1_supervised_campaign(config: Sen1SupervisedConfig) -> dict[str, Any]
     campaign_manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.supervised_panel.v6",
+                "schema": "tailgap.sen1floods11.supervised_panel.v6",
                 **code_identity,
                 "formal_evidence": config.diagnostic_max_samples is None,
                 "design": "resnet34_unet_x_sensor_mode_x_seed",

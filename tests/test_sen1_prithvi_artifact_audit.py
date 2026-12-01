@@ -97,7 +97,7 @@ def _fixture(tmp_path: Path, *, bad_probability: bool = False) -> dict[str, Path
     checkpoint = tmp_path / "checkpoint.ckpt"
     checkpoint.write_bytes(b"official checkpoint")
     manifest = {
-        "schema": "geobwer.sen1floods11.prithvi_tl_probability_migration.v3",
+        "schema": "tailgap.sen1floods11.prithvi_tl_probability_migration.v3",
         "formal_evidence": True,
         "split_protocol": "official_252_89_90_plus_15_bolivia_holdout",
         "train_count": 2,
@@ -137,7 +137,7 @@ def _fixture(tmp_path: Path, *, bad_probability: bool = False) -> dict[str, Path
     unet_campaign.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.supervised_panel.v6",
+                "schema": "tailgap.sen1floods11.supervised_panel.v6",
                 "package_version": "0.4.28",
                 "code_commit": "60cff004057c99799ae3c9523a0eab5de4070f59",
                 "formal_evidence": True,
@@ -149,7 +149,7 @@ def _fixture(tmp_path: Path, *, bad_probability: bool = False) -> dict[str, Path
     unet_audit.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.unet_artifact_audit.v1",
+                "schema": "tailgap.sen1floods11.unet_artifact_audit.v1",
                 "status": "pass",
                 "formal_evidence": True,
                 "blocking_errors": [],

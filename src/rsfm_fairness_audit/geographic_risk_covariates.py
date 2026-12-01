@@ -22,7 +22,7 @@ from rsfm_fairness_audit.fmow_geographic_identity import (
 from rsfm_fairness_audit.io import ensure_dir, read_csv_rows, write_csv
 
 
-SCHEMA = "geobwer.geographic_covariates.official_gee.v3"
+SCHEMA = "tailgap.geographic_covariates.official_gee.v3"
 FMOW_METADATA_FIELDS = FMOW_GEOGRAPHY_FIELDS + (
     "coordinate_source", "country", "country_code", "continent", "region",
     "geography_match_count", "geography_source",

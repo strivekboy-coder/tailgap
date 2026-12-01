@@ -315,7 +315,7 @@ def _write_legacy_seed(root: Path, seed: int) -> tuple[str, str]:
         support.write_text(
             json.dumps(
                 {
-                    "schema": "geobwer.sen1floods11.probability_support.v1",
+                    "schema": "tailgap.sen1floods11.probability_support.v1",
                     "row_count": count,
                     "aggregate_valid_pixel_count": count,
                 }
@@ -331,7 +331,7 @@ def _write_legacy_seed(root: Path, seed: int) -> tuple[str, str]:
     normalization_sha = f"normalization-{seed}"
     quality_sha = f"quality-{seed}"
     manifest = {
-        "schema": "geobwer.sen1floods11.supervised_resnet34_unet.v5",
+        "schema": "tailgap.sen1floods11.supervised_resnet34_unet.v5",
         "formal_evidence": True,
         "sensor_mode": "S1",
         "seed": seed,
@@ -365,7 +365,7 @@ def test_carry_forward_requires_provenance_and_binds_all_artifacts(tmp_path, mon
         return subprocess.check_output(["git", "-C", str(project), *args], text=True).strip()
     git("init", "-q")
     git("config", "user.name", "Fixture")
-    git("config", "user.email", "geobwer-test@example.invalid")
+    git("config", "user.email", "tailgap-test@example.invalid")
     git("add", ".")
     git("commit", "-q", "-m", "Synthetic finite-gradient provenance fixture")
     fixture_commit = git("rev-parse", "HEAD")

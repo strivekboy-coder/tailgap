@@ -15,18 +15,18 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 
 from rsfm_fairness_audit import __version__
-from rsfm_fairness_audit.bwer_core import compute_geobwer
+from rsfm_fairness_audit.bwer_core import compute_tailgap
 from rsfm_fairness_audit.bwer_inference import paired_simultaneous_risk_boxes
 from rsfm_fairness_audit.bwer_inference import calibrate_spatial_block_scale, equal_area_block_ids
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol
 from rsfm_fairness_audit.config import load_yaml
-from rsfm_fairness_audit.geobwer import audit
-from rsfm_fairness_audit.geobwer_certification import paired_risk_triple_from_boxes
+from rsfm_fairness_audit.tailgap import audit
+from rsfm_fairness_audit.tailgap_certification import paired_risk_triple_from_boxes
 from rsfm_fairness_audit.risk_spec import RiskSpec
 from rsfm_fairness_audit.cluster_uncertainty import cluster_max_lac, cluster_hoeffding_crc_lac
 
 
-EVIDENCE_REBUILD_SCHEMA = "geobwer.evidence_rebuild.v0.6"
+EVIDENCE_REBUILD_SCHEMA = "tailgap.evidence_rebuild.v0.6"
 DEFAULT_BETAS = (0.05, 0.10, 0.20, 0.30)
 
 
@@ -88,7 +88,7 @@ def seal_evidence_output(output_dir: str | Path) -> Path:
     for path in sorted(p for p in output.rglob("*") if p.is_file()):
         artifacts.append({"path": path.relative_to(output).as_posix(), "sha256": sha256_file(path)})
     write_json(contract, {
-        "schema": "geobwer.evidence_rebuild.completion.v1",
+        "schema": "tailgap.evidence_rebuild.completion.v1",
         "status": "complete", "package_version": __version__,
         "model_training_or_inference": False, "artifact_count": len(artifacts),
         "artifacts": artifacts,
@@ -203,8 +203,8 @@ def run_fmow_same_seed_paired_v12(
                 lower_a, upper_a, lower_b, upper_b,
                 beta=beta, point_a=point_a, point_b=point_b,
             )
-            point_a_card = compute_geobwer(point_a, beta)
-            point_b_card = compute_geobwer(point_b, beta)
+            point_a_card = compute_tailgap(point_a, beta)
+            point_b_card = compute_tailgap(point_b, beta)
             status = "formal_confirmed" if len(eligible) == len(group_names) else "formal_partial"
             result_rows.append({
                 "seed": seed, "axis": axis, "model_a": "DOFAv2", "model_b": "ResNet50_common9",
@@ -213,13 +213,13 @@ def run_fmow_same_seed_paired_v12(
                 "ineligible_group_count": len(group_names)-len(eligible),
                 "min_clusters": min_clusters, "critical_value": critical, "evidence_status": status,
                 "dofa_mean_risk": point_a_card.mean_risk, "dofa_tail_risk": point_a_card.tail_risk,
-                "dofa_geobwer": point_a_card.bwer, "resnet_mean_risk": point_b_card.mean_risk,
-                "resnet_tail_risk": point_b_card.tail_risk, "resnet_geobwer": point_b_card.bwer,
+                "dofa_tailgap": point_a_card.bwer, "resnet_mean_risk": point_b_card.mean_risk,
+                "resnet_tail_risk": point_b_card.tail_risk, "resnet_tailgap": point_b_card.bwer,
                 "delta_mean": triple.delta_mean.point, "delta_mean_low": triple.delta_mean.lower,
                 "delta_mean_high": triple.delta_mean.upper, "delta_tail": triple.delta_tail.point,
                 "delta_tail_low": triple.delta_tail.lower, "delta_tail_high": triple.delta_tail.upper,
-                "delta_geobwer": triple.delta_bwer.point, "delta_geobwer_low": triple.delta_bwer.lower,
-                "delta_geobwer_high": triple.delta_bwer.upper,
+                "delta_tailgap": triple.delta_bwer.point, "delta_tailgap_low": triple.delta_bwer.lower,
+                "delta_tailgap_high": triple.delta_bwer.upper,
                 "no_harm_decision": triple.no_harm_decision.value,
                 "estimand_note": "same sample/site support; aligned seed labels are reporting alignment, not shared training randomness",
             })
@@ -232,9 +232,9 @@ def run_fmow_same_seed_paired_v12(
     summary_rows = []
     for axis in axes:
         selected = [row for row in result_rows if row["axis"] == axis]
-        values = [float(row["delta_geobwer"]) for row in selected]
-        summary_rows.append({"axis": axis, "seed_count": len(values), "delta_geobwer_mean": mean(values),
-            "delta_geobwer_min": min(values), "delta_geobwer_max": max(values),
+        values = [float(row["delta_tailgap"]) for row in selected]
+        summary_rows.append({"axis": axis, "seed_count": len(values), "delta_tailgap_mean": mean(values),
+            "delta_tailgap_min": min(values), "delta_tailgap_max": max(values),
             "direction_consistent": all(value >= 0 for value in values) or all(value <= 0 for value in values),
             "all_no_harm_certified": all(row["no_harm_decision"] == "certified_no_harm_improvement" for row in selected),
             "evidence_status": "formal_confirmed" if all(row["evidence_status"] == "formal_confirmed" for row in selected) else "formal_partial"})
@@ -258,16 +258,16 @@ def run_reben_fixed_universe_v12(
     counts = {str(row["country"]): int(row["cluster_count"]) for row in support["support_rows"]}
     eligible = [country for country in countries if counts[country] >= min_clusters]
     # With no inferentially eligible group, the fixed-universe RiskSpec box is
-    # [0,1]^G.  Its exact GeoBWER range is computed rather than hand-coded.
+    # [0,1]^G.  Its exact Tailgap range is computed rather than hand-coded.
     lower = {country: 0.0 for country in countries}; upper = {country: 1.0 for country in countries}
-    maximum = compute_geobwer({countries[0]: 1.0, **{country: 0.0 for country in countries[1:]}}, beta).bwer
+    maximum = compute_tailgap({countries[0]: 1.0, **{country: 0.0 for country in countries[1:]}}, beta).bwer
     rows = []
     for row in metrics:
         rows.append({"run_id": row["run_id"], "family": row["family"], "mode": row["mode"], "seed": row["seed"],
-            "mean_risk": row["deployment_mean_risk"], "tail_risk": row["tail_risk"], "geobwer": row["geobwer"],
+            "mean_risk": row["deployment_mean_risk"], "tail_risk": row["tail_risk"], "tailgap": row["tailgap"],
             "fixed_country_count": len(countries), "eligible_country_count": len(eligible),
             "eligible_countries": ";".join(eligible), "cluster_threshold": min_clusters,
-            "partial_geobwer_lower": 0.0, "partial_geobwer_upper": maximum,
+            "partial_tailgap_lower": 0.0, "partial_tailgap_upper": maximum,
             "evidence_status": "formal_partial", "certification_interpretation": "point estimate retained; fixed-universe inferential set is uninformative because every country has fewer than the calibrated cluster threshold"})
     result_path = output / "fixed_universe_certification_v12.csv"; write_csv(result_path, rows)
     support_path = output / "country_cluster_eligibility_v12.csv"
@@ -281,7 +281,7 @@ def run_reben_fixed_universe_v12(
     return {"results": result_path, "support": support_path, "manifest": manifest_path}
 
 
-def run_sen1_event_geobwer(
+def run_sen1_event_tailgap(
     *, event_metrics: str | Path, output_dir: str | Path,
     betas: Sequence[float] = DEFAULT_BETAS,
 ) -> dict[str, Path]:
@@ -296,10 +296,10 @@ def run_sen1_event_geobwer(
         if len(risks) < 2:
             continue
         for beta in betas:
-            point = compute_geobwer(risks, float(beta))
+            point = compute_tailgap(risks, float(beta))
             profile.append({"model": model, "split": split, "beta": beta,
                 "event_count": len(risks), "mean_risk": point.mean_risk, "tail_risk": point.tail_risk,
-                "event_geobwer": point.bwer, "tail_effective_groups": point.allocation.tail_effective_groups,
+                "event_tailgap": point.bwer, "tail_effective_groups": point.allocation.tail_effective_groups,
                 "max_tail_atom_share": point.allocation.max_tail_atom_share,
                 "tail_regime": point.allocation.tail_regime,
                 "boundary_risk": point.allocation.boundary_risk, "evidence_status": "descriptive_only",
@@ -308,11 +308,11 @@ def run_sen1_event_geobwer(
                 if mass > 0:
                     allocation.append({"model": model, "split": split, "beta": beta,
                         "event_id": event, "tail_weight": mass, "event_risk": risks[event]})
-    profile_path = output / "event_geobwer_beta_profile.csv"; write_csv(profile_path, profile)
+    profile_path = output / "event_tailgap_beta_profile.csv"; write_csv(profile_path, profile)
     allocation_path = output / "event_tail_allocation.csv"; write_csv(allocation_path, allocation)
     manifest_path = output / "postprocess_manifest.json"
     write_json(manifest_path, {"schema": EVIDENCE_REBUILD_SCHEMA, "task": "sen1floods11",
-        "stage": "event_geobwer_beta_tail_regime", "package_version": __version__,
+        "stage": "event_tailgap_beta_tail_regime", "package_version": __version__,
         "risk_estimand": "equal chips within event, then equal deployment mass across observed held-out events",
         "spatial_inference_valid": False, "evidence_status": "descriptive_only",
         "model_training_or_inference": False, "sources": _source_contract([event_metrics]),
@@ -422,7 +422,7 @@ def run_alphaearth_validation_spatial_recalibration(
     )
     calibration_path = output / "validation_only_spatial_calibration.json"
     write_json(calibration_path, {
-        "schema": "geobwer.alphaearth.validation_only_spatial_calibration.v3",
+        "schema": "tailgap.alphaearth.validation_only_spatial_calibration.v3",
         "selection_data": "calibration_only", "test_rows_used_for_selection": False,
         "calibration_rows_total": len(calibration), "calibration_rows_simulation_subset": len(selected),
         "calibration_signature": calibration_signature, "gate": "one_sided_coverage_lower_fpr_upper_v1",
@@ -445,7 +445,7 @@ def run_alphaearth_validation_spatial_recalibration(
         )
         protocol = replace(
             base,
-            certification_version="geobwer_certification_1.2",
+            certification_version="tailgap_certification_1.2",
             min_clusters_for_inference=min_clusters,
             cluster_eligibility_calibration_signature=calibration_signature,
             risk_spec=risk_spec,
@@ -585,18 +585,18 @@ def run_fmow_proper_score_sensitivity(
                 by_group_b.setdefault(group, []).append(float(b["log_loss"]))
             ga = {name: float(np.mean(values)) for name, values in by_group_a.items()}
             gb = {name: float(np.mean(values)) for name, values in by_group_b.items()}
-            ca, cb = compute_geobwer(ga, beta=beta), compute_geobwer(gb, beta=beta)
+            ca, cb = compute_tailgap(ga, beta=beta), compute_tailgap(gb, beta=beta)
             results.append({
                 "seed": seed, "axis": axis, "beta": beta, "risk": "multiclass_log_loss_nats",
-                "dofa_mean": ca.mean_risk, "dofa_tail": ca.tail_risk, "dofa_geobwer": ca.bwer,
-                "resnet_mean": cb.mean_risk, "resnet_tail": cb.tail_risk, "resnet_geobwer": cb.bwer,
+                "dofa_mean": ca.mean_risk, "dofa_tail": ca.tail_risk, "dofa_tailgap": ca.bwer,
+                "resnet_mean": cb.mean_risk, "resnet_tail": cb.tail_risk, "resnet_tailgap": cb.bwer,
                 "delta_mean": ca.mean_risk - cb.mean_risk,
                 "delta_tail": ca.tail_risk - cb.tail_risk,
-                "delta_geobwer": ca.bwer - cb.bwer,
+                "delta_tailgap": ca.bwer - cb.bwer,
                 "evidence_status": "descriptive_only",
                 "reason": "unbounded proper score; no bounded-risk Certification 1.2 claim",
             })
-    result_path = output / "fmow_log_loss_geobwer_sensitivity.csv"
+    result_path = output / "fmow_log_loss_tailgap_sensitivity.csv"
     write_csv(result_path, results)
     manifest_path = output / "postprocess_manifest.json"
     write_json(manifest_path, {
@@ -690,20 +690,20 @@ def run_reben_labelwise_sensitivity(
                 "threshold_source": "frozen_validation_calibrated_per_label",
             })
         for risk_name, risks in risks_by_type.items():
-            primary = compute_geobwer(risks, beta=0.10)
+            primary = compute_tailgap(risks, beta=0.10)
             run_rows.append({
                 "run_id": run_id, "family": family, "mode": mode, "seed": seed,
                 "risk": risk_name, "mean_risk": primary.mean_risk,
-                "tail_risk": primary.tail_risk, "geobwer": primary.bwer,
-                "primary_hamming_geobwer": float(metric_rows[run_id]["geobwer"]),
+                "tail_risk": primary.tail_risk, "tailgap": primary.bwer,
+                "primary_hamming_tailgap": float(metric_rows[run_id]["tailgap"]),
                 "evidence_status": "descriptive_only",
             })
             for beta in betas:
-                card = compute_geobwer(risks, beta=float(beta))
+                card = compute_tailgap(risks, beta=float(beta))
                 profile_rows.append({
                     "run_id": run_id, "family": family, "mode": mode, "seed": seed,
                     "risk": risk_name, "beta": float(beta), "mean_risk": card.mean_risk,
-                    "tail_risk": card.tail_risk, "geobwer": card.bwer,
+                    "tail_risk": card.tail_risk, "tailgap": card.bwer,
                     "tail_effective_labels": card.allocation.tail_effective_groups,
                     "max_tail_atom_share": card.allocation.max_tail_atom_share,
                     "boundary_risk": card.allocation.boundary_risk,
@@ -712,24 +712,24 @@ def run_reben_labelwise_sensitivity(
                 })
         source_hashes.append({"file": path.name, "sha256": sha256_file(path), "read_only": True})
     label_path = output / "labelwise_fnr_fpr.csv"; write_csv(label_path, label_rows)
-    run_path = output / "run_level_labelwise_geobwer.csv"; write_csv(run_path, run_rows)
+    run_path = output / "run_level_labelwise_tailgap.csv"; write_csv(run_path, run_rows)
     profile_path = output / "labelwise_beta_profile.csv"; write_csv(profile_path, profile_rows)
     summary_rows: list[dict[str, Any]] = []
     for family in sorted({row["family"] for row in run_rows}):
         for mode in sorted({row["mode"] for row in run_rows if row["family"] == family}):
             for risk in ("fnr", "fpr", "balanced_error"):
                 selected = [row for row in run_rows if row["family"] == family and row["mode"] == mode and row["risk"] == risk]
-                values = [float(row["geobwer"]) for row in selected]
+                values = [float(row["tailgap"]) for row in selected]
                 summary_rows.append({
                     "family": family, "mode": mode, "risk": risk,
-                    "seed_count": len(selected), "geobwer_mean": float(np.mean(values)),
-                    "geobwer_min": min(values), "geobwer_max": max(values),
-                    "geobwer_range": max(values) - min(values),
+                    "seed_count": len(selected), "tailgap_mean": float(np.mean(values)),
+                    "tailgap_min": min(values), "tailgap_max": max(values),
+                    "tailgap_range": max(values) - min(values),
                 })
     summary_path = output / "three_seed_labelwise_summary.csv"; write_csv(summary_path, summary_rows)
     manifest_path = output / "postprocess_manifest.json"
     write_json(manifest_path, {
-        "schema": "geobwer.reben.labelwise_risk_sensitivity.v1",
+        "schema": "tailgap.reben.labelwise_risk_sensitivity.v1",
         "package_version": __version__, "status": "descriptive_complete",
         "run_count": len(paths), "test_sample_count": expected_samples, "label_count": expected_labels,
         "threshold_selection_data": "frozen_validation_only", "test_used_for_threshold_selection": False,

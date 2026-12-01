@@ -186,7 +186,7 @@ def test_existing_57_export_staging_is_validated_and_reused(tmp_path: Path, monk
     )
     staged_unet, _staged_prithvi, _staged_terramind, manifest = colab_runner._stage_probability_panel(args)
     payload = json.loads(manifest.read_text(encoding="utf-8"))
-    assert payload["schema"] == "geobwer.sen1floods11.19model_local_staging.v2"
+    assert payload["schema"] == "tailgap.sen1floods11.19model_local_staging.v2"
     assert payload["status"] == "validated_for_reuse"
     assert payload["exact_export_count"] == 57
 

@@ -34,7 +34,7 @@ from rsfm_fairness_audit.fmow_sentinel_classification import (
     load_fmow_sentinel_image,
 )
 from rsfm_fairness_audit.formal_outputs import file_sha256, write_multiclass_bundle
-from rsfm_fairness_audit.geobwer import audit_rows
+from rsfm_fairness_audit.tailgap import audit_rows
 from rsfm_fairness_audit.io import ensure_dir, read_csv_rows, write_csv
 from rsfm_fairness_audit.persistent_cache import hydrate_output, persist_output
 from rsfm_fairness_audit.probe_selection import MulticlassProbeSearchConfig, fit_selected_multiclass_probe
@@ -52,7 +52,7 @@ class FmowTerraMindConfig:
     output_dir: Path
     persistent_output_dir: Path | None = None
     embedding_cache_dir: Path | None = None
-    geobwer_protocol: Path = Path("configs/geobwer/fmow_sentinel.yaml")
+    tailgap_protocol: Path = Path("configs/tailgap/fmow_sentinel.yaml")
     train_split: str = "train"
     calibration_split: str = "calibration"
     test_split: str = "test"
@@ -102,7 +102,7 @@ def _extract_embeddings(
     metadata_path = split_dir / "metadata.jsonl"
     manifest_path = split_dir / "embedding_cache_manifest.json"
     lineage = {
-        "schema": "geobwer.fmow.terramind_embedding_cache.v1",
+        "schema": "tailgap.fmow.terramind_embedding_cache.v1",
         "adapter": {key: value for key, value in adapter.provenance().items() if key != "preprocessing_report"},
         "split": split,
         "row_hash": _row_hash(rows, config.data_root),
@@ -179,7 +179,7 @@ def run_fmow_terramind_campaign(config: FmowTerraMindConfig) -> dict[str, Path]:
     persist_output(output, config.persistent_output_dir, label="terramind-embeddings-complete")
     if config.diagnostic_only:
         path = output / "diagnostic_manifest.json"
-        path.write_text(json.dumps({"schema": "geobwer.fmow.terramind_diagnostic.v1", "formal_evidence": False,
+        path.write_text(json.dumps({"schema": "tailgap.fmow.terramind_diagnostic.v1", "formal_evidence": False,
                                     "embedding_shapes": {"train": list(train_x.shape), "calibration": list(calibration_x.shape), "test": list(test_x.shape)},
                                     "band_profile": config.band_profile, "pipeline_level_comparison": True}, indent=2), encoding="utf-8")
         persist_output(output, config.persistent_output_dir, label="terramind-diagnostic-complete")
@@ -210,10 +210,10 @@ def run_fmow_terramind_campaign(config: FmowTerraMindConfig) -> dict[str, Path]:
     class_to_index = {name: index for index, name in enumerate(class_names)}
     calibration_targets = np.asarray([class_to_index[label] for label in calibration_y], dtype=np.int64)
     test_targets = np.asarray([class_to_index[label] for label in test_y], dtype=np.int64)
-    protocol = BWERProtocol.from_mapping(load_yaml(config.geobwer_protocol))
+    protocol = BWERProtocol.from_mapping(load_yaml(config.tailgap_protocol))
     probe_panel_manifest = output / "probe_panel_manifest.json"
     probe_panel_manifest.write_text(json.dumps({
-        "schema": "geobwer.fmow.terramind_probe_panel.v1",
+        "schema": "tailgap.fmow.terramind_probe_panel.v1",
         "selection_data": "outer_train_only_site_disjoint_inner_holdout",
         "test_used_for_selection": False,
         "seeds": list(config.seeds),
@@ -248,7 +248,7 @@ def run_fmow_terramind_campaign(config: FmowTerraMindConfig) -> dict[str, Path]:
                                          dataset_lineage=dataset_lineage, independent_unit_column="sample_id", split_role="evaluation")
         report = audit_rows(read_csv_rows(bundle.audit_table), group_columns=("country", "region", "class_label"), protocol=protocol,
                             loss_column="risk", unit_column="independent_unit_id", cluster_column="site_id", formal=True,
-                            require_probabilities=True, n_bootstrap=config.audit_bootstrap, seed=seed).to_report(seed_dir / "geobwer_raw")
+                            require_probabilities=True, n_bootstrap=config.audit_bootstrap, seed=seed).to_report(seed_dir / "tailgap_raw")
         seed_audits[str(seed)] = {key: str(value) for key, value in report.items()}
     write_csv(output / "probe_seed_robustness.csv", seed_rows)
     ensemble_test = np.mean(np.stack(test_components), axis=0).astype(np.float32)
@@ -260,7 +260,7 @@ def run_fmow_terramind_campaign(config: FmowTerraMindConfig) -> dict[str, Path]:
                                                independent_unit_column="sample_id", split_role="evaluation")
     ensemble_audit = audit_rows(read_csv_rows(ensemble_bundle.audit_table), group_columns=("country", "region", "class_label"), protocol=protocol,
                                 loss_column="risk", unit_column="independent_unit_id", cluster_column="site_id", formal=True,
-                                require_probabilities=True, n_bootstrap=config.audit_bootstrap, seed=config.seeds[0]).to_report(output / "geobwer_raw")
+                                require_probabilities=True, n_bootstrap=config.audit_bootstrap, seed=config.seeds[0]).to_report(output / "tailgap_raw")
     calibration_path = output / "calibration_probabilities.npz"
     np.savez_compressed(calibration_path, probabilities=ensemble_calibration, targets=calibration_targets,
                         class_names=np.asarray(class_names), sample_id=np.asarray([row["sample_id"] for row in calibration_ok]),
@@ -269,7 +269,7 @@ def run_fmow_terramind_campaign(config: FmowTerraMindConfig) -> dict[str, Path]:
                         split_role=np.asarray("calibration"), test_rows_used=np.asarray(False))
     calibration_manifest = output / "calibration_manifest.json"
     calibration_manifest.write_text(json.dumps({
-        "schema": "geobwer.fmow.terramind_calibration.v1",
+        "schema": "tailgap.fmow.terramind_calibration.v1",
         "split": config.calibration_split,
         "role": "uncertainty_calibration_not_probe_selection",
         "test_rows_used": False,
@@ -278,16 +278,16 @@ def run_fmow_terramind_campaign(config: FmowTerraMindConfig) -> dict[str, Path]:
         "sample_count": len(calibration_targets),
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     manifest = output / "run_manifest.json"
-    manifest.write_text(json.dumps({"schema": "geobwer.fmow.terramind_campaign.v1", "config": asdict(config),
+    manifest.write_text(json.dumps({"schema": "tailgap.fmow.terramind_campaign.v1", "config": asdict(config),
                                     "status": "complete", "formal_output_manifest": str(ensemble_bundle.manifest),
                                     "probe_panel_manifest": str(probe_panel_manifest),
                                     "calibration_manifest": str(calibration_manifest),
-                                    "seed_geobwer_artifacts": seed_audits, "ensemble_geobwer_artifacts": {key: str(value) for key, value in ensemble_audit.items()},
+                                    "seed_tailgap_artifacts": seed_audits, "ensemble_tailgap_artifacts": {key: str(value) for key, value in ensemble_audit.items()},
                                     "embedding_manifests": [str(train_manifest), str(calibration_manifest_cache), str(test_manifest)],
-                                    "test_used_for_model_selection": False, "raw_cross_task_geobwer_averaging_allowed": False,
+                                    "test_used_for_model_selection": False, "raw_cross_task_tailgap_averaging_allowed": False,
                                     "pipeline_level_comparison": True}, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     persist_output(output, config.persistent_output_dir, label="terramind-fmow-complete")
-    return {"formal_audit_table": ensemble_bundle.audit_table, "geobwer_summary": ensemble_audit["summary"],
+    return {"formal_audit_table": ensemble_bundle.audit_table, "tailgap_summary": ensemble_audit["summary"],
             "probe_seed_robustness": output / "probe_seed_robustness.csv", "probe_panel_manifest": probe_panel_manifest,
             "calibration_probabilities": calibration_path, "calibration_manifest": calibration_manifest,
             "run_manifest": manifest}

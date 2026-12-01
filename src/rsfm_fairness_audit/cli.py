@@ -28,14 +28,14 @@ from rsfm_fairness_audit.fmow_step3_contract import (
 )
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol
 from rsfm_fairness_audit.config import load_yaml
-from rsfm_fairness_audit.geobwer import audit_rows as geobwer_audit_rows
-from rsfm_fairness_audit.geobwer import compare as geobwer_compare
-from rsfm_fairness_audit.geobwer_extensions import (
+from rsfm_fairness_audit.tailgap import audit_rows as tailgap_audit_rows
+from rsfm_fairness_audit.tailgap import compare as tailgap_compare
+from rsfm_fairness_audit.tailgap_extensions import (
     run_multiclass_spatial_upgrade,
     run_multiclass_uncertainty_suite,
     run_multilabel_uncertainty_suite,
 )
-from rsfm_fairness_audit.geobwer_inventory import inventory_artifacts, write_inventory_report
+from rsfm_fairness_audit.tailgap_inventory import inventory_artifacts, write_inventory_report
 from rsfm_fairness_audit.io import ensure_dir, read_csv_rows, write_csv
 from rsfm_fairness_audit.loeo import aggregate_loeo_runs
 from rsfm_fairness_audit.pipeline import (
@@ -72,13 +72,13 @@ def _parse_bool(value: str | bool | None) -> bool:
     return str(value).lower() in {"1", "true", "yes", "y", "on"}
 
 
-def _load_geobwer_protocol(path: Path) -> BWERProtocol:
+def _load_tailgap_protocol(path: Path) -> BWERProtocol:
     if path.suffix.lower() == ".json":
         values = json.loads(path.read_text(encoding="utf-8"))
     else:
         values = load_yaml(path)
     if not isinstance(values, dict):
-        raise ValueError("GeoBWER protocol must be a YAML/JSON mapping.")
+        raise ValueError("Tailgap protocol must be a YAML/JSON mapping.")
     return BWERProtocol.from_mapping(values)
 
 
@@ -215,8 +215,8 @@ def build_parser() -> argparse.ArgumentParser:
     fmow_cls.add_argument("--allow-torch-hub-download", action="store_true", help="Explicitly allow DOFA torch.hub download for Colab runs.")
     fmow_cls.add_argument("--run-bwer", action="store_true", help="Run geography BWER immediately after writing predictions.")
     fmow_cls.add_argument("--bwer-bootstrap", type=int, default=0)
-    fmow_cls.add_argument("--write-formal-outputs", action="store_true", help="Write the complete probability matrix and versioned GeoBWER audit contract.")
-    fmow_cls.add_argument("--geobwer-protocol", type=Path, default=Path("configs/geobwer/fmow_sentinel.yaml"))
+    fmow_cls.add_argument("--write-formal-outputs", action="store_true", help="Write the complete probability matrix and versioned Tailgap audit contract.")
+    fmow_cls.add_argument("--tailgap-protocol", type=Path, default=Path("configs/tailgap/fmow_sentinel.yaml"))
 
     fmow_bwer = subparsers.add_parser("run-fmow-geography-bwer", help="Run post-hoc geography BWER on completed fMoW-Sentinel predictions.")
     fmow_bwer.add_argument("--input-dir", type=Path, required=True, help="Completed fMoW-Sentinel run directory containing audit_table.csv or predictions.csv.")
@@ -371,102 +371,102 @@ def build_parser() -> argparse.ArgumentParser:
     support.add_argument("--score-column")
     support.add_argument("--risk-column")
 
-    geobwer = subparsers.add_parser("geobwer-audit", help="Run the versioned fractional GeoBWER audit with fail-fast formal inference.")
-    geobwer.add_argument("--audit-table", type=Path, required=True)
-    geobwer.add_argument("--protocol", type=Path, default=Path("configs/geobwer/default.yaml"))
-    geobwer.add_argument("--group-column", action="append", help="Slice column; repeat for multiple pre-registered axes. Defaults to protocol group_variable.")
-    geobwer.add_argument("--loss-column", help="Loss/risk column; defaults to protocol loss_name.")
-    geobwer.add_argument("--unit-column", help="Independent unit column; defaults to protocol independent_unit_column.")
-    geobwer.add_argument("--cluster-column", help="Cluster/spatial block column; defaults to the protocol.")
-    geobwer.add_argument("--balance-column", help="Optional standardisation variable.")
-    geobwer.add_argument("--output-dir", type=Path, required=True)
-    geobwer.add_argument("--bootstrap", type=int, default=2000)
-    geobwer.add_argument("--seed", type=int, default=42)
-    geobwer.add_argument("--require-probabilities", action="store_true")
-    geobwer.add_argument("--diagnostic", action="store_true", help="Allow descriptive execution when the formal schema/inference unit is unavailable.")
+    tailgap = subparsers.add_parser("tailgap-audit", help="Run the versioned fractional Tailgap audit with fail-fast formal inference.")
+    tailgap.add_argument("--audit-table", type=Path, required=True)
+    tailgap.add_argument("--protocol", type=Path, default=Path("configs/tailgap/default.yaml"))
+    tailgap.add_argument("--group-column", action="append", help="Slice column; repeat for multiple pre-registered axes. Defaults to protocol group_variable.")
+    tailgap.add_argument("--loss-column", help="Loss/risk column; defaults to protocol loss_name.")
+    tailgap.add_argument("--unit-column", help="Independent unit column; defaults to protocol independent_unit_column.")
+    tailgap.add_argument("--cluster-column", help="Cluster/spatial block column; defaults to the protocol.")
+    tailgap.add_argument("--balance-column", help="Optional standardisation variable.")
+    tailgap.add_argument("--output-dir", type=Path, required=True)
+    tailgap.add_argument("--bootstrap", type=int, default=2000)
+    tailgap.add_argument("--seed", type=int, default=42)
+    tailgap.add_argument("--require-probabilities", action="store_true")
+    tailgap.add_argument("--diagnostic", action="store_true", help="Allow descriptive execution when the formal schema/inference unit is unavailable.")
 
-    geobwer_cmp = subparsers.add_parser("geobwer-compare", help="Paired common-unit GeoBWER model comparison.")
-    geobwer_cmp.add_argument("--model-a-table", type=Path, required=True)
-    geobwer_cmp.add_argument("--model-b-table", type=Path, required=True)
-    geobwer_cmp.add_argument("--model-a", default="model_a")
-    geobwer_cmp.add_argument("--model-b", default="model_b")
-    geobwer_cmp.add_argument("--protocol", type=Path, default=Path("configs/geobwer/default.yaml"))
-    geobwer_cmp.add_argument("--group-column", help="Defaults to protocol group_variable.")
-    geobwer_cmp.add_argument("--loss-column", help="Defaults to protocol loss_name.")
-    geobwer_cmp.add_argument("--unit-column", help="Defaults to protocol independent_unit_column.")
-    geobwer_cmp.add_argument("--cluster-column", help="Defaults to the protocol cluster/spatial block column.")
-    geobwer_cmp.add_argument("--output-dir", type=Path, required=True)
-    geobwer_cmp.add_argument("--bootstrap", type=int, default=2000)
-    geobwer_cmp.add_argument("--seed", type=int, default=42)
+    tailgap_cmp = subparsers.add_parser("tailgap-compare", help="Paired common-unit Tailgap model comparison.")
+    tailgap_cmp.add_argument("--model-a-table", type=Path, required=True)
+    tailgap_cmp.add_argument("--model-b-table", type=Path, required=True)
+    tailgap_cmp.add_argument("--model-a", default="model_a")
+    tailgap_cmp.add_argument("--model-b", default="model_b")
+    tailgap_cmp.add_argument("--protocol", type=Path, default=Path("configs/tailgap/default.yaml"))
+    tailgap_cmp.add_argument("--group-column", help="Defaults to protocol group_variable.")
+    tailgap_cmp.add_argument("--loss-column", help="Defaults to protocol loss_name.")
+    tailgap_cmp.add_argument("--unit-column", help="Defaults to protocol independent_unit_column.")
+    tailgap_cmp.add_argument("--cluster-column", help="Defaults to the protocol cluster/spatial block column.")
+    tailgap_cmp.add_argument("--output-dir", type=Path, required=True)
+    tailgap_cmp.add_argument("--bootstrap", type=int, default=2000)
+    tailgap_cmp.add_argument("--seed", type=int, default=42)
 
-    geobwer_inventory = subparsers.add_parser("geobwer-inventory", help="Inspect existing CSV/ZIP artifacts without rerunning models.")
-    geobwer_inventory.add_argument("--input", action="append", type=Path, required=True, help="File or directory to scan; repeat as needed.")
-    geobwer_inventory.add_argument("--protocol", type=Path, default=Path("configs/geobwer/default.yaml"))
-    geobwer_inventory.add_argument("--output-dir", type=Path, required=True)
+    tailgap_inventory = subparsers.add_parser("tailgap-inventory", help="Inspect existing CSV/ZIP artifacts without rerunning models.")
+    tailgap_inventory.add_argument("--input", action="append", type=Path, required=True, help="File or directory to scan; repeat as needed.")
+    tailgap_inventory.add_argument("--protocol", type=Path, default=Path("configs/tailgap/default.yaml"))
+    tailgap_inventory.add_argument("--output-dir", type=Path, required=True)
 
-    geobwer_mc_uncertainty = subparsers.add_parser(
-        "geobwer-multiclass-uncertainty",
-        help="Run validation-calibrated LAC/APS/RAPS and selective GeoBWER on a formal multiclass bundle.",
+    tailgap_mc_uncertainty = subparsers.add_parser(
+        "tailgap-multiclass-uncertainty",
+        help="Run validation-calibrated LAC/APS/RAPS and selective Tailgap on a formal multiclass bundle.",
     )
-    geobwer_mc_uncertainty.add_argument("--calibration-probabilities", type=Path, required=True)
-    geobwer_mc_uncertainty.add_argument("--calibration-manifest", type=Path)
-    geobwer_mc_uncertainty.add_argument("--test-formal-dir", type=Path, required=True)
-    geobwer_mc_uncertainty.add_argument("--protocol", type=Path, required=True)
-    geobwer_mc_uncertainty.add_argument("--group-column", action="append", required=True)
-    geobwer_mc_uncertainty.add_argument("--conformal-method", action="append", choices=["lac", "aps", "raps"])
-    geobwer_mc_uncertainty.add_argument("--selective-coverage", action="append", type=float)
-    geobwer_mc_uncertainty.add_argument("--alpha", type=float, default=0.10)
-    geobwer_mc_uncertainty.add_argument("--bootstrap", type=int, default=2000)
-    geobwer_mc_uncertainty.add_argument("--seed", type=int, default=42)
-    geobwer_mc_uncertainty.add_argument(
+    tailgap_mc_uncertainty.add_argument("--calibration-probabilities", type=Path, required=True)
+    tailgap_mc_uncertainty.add_argument("--calibration-manifest", type=Path)
+    tailgap_mc_uncertainty.add_argument("--test-formal-dir", type=Path, required=True)
+    tailgap_mc_uncertainty.add_argument("--protocol", type=Path, required=True)
+    tailgap_mc_uncertainty.add_argument("--group-column", action="append", required=True)
+    tailgap_mc_uncertainty.add_argument("--conformal-method", action="append", choices=["lac", "aps", "raps"])
+    tailgap_mc_uncertainty.add_argument("--selective-coverage", action="append", type=float)
+    tailgap_mc_uncertainty.add_argument("--alpha", type=float, default=0.10)
+    tailgap_mc_uncertainty.add_argument("--bootstrap", type=int, default=2000)
+    tailgap_mc_uncertainty.add_argument("--seed", type=int, default=42)
+    tailgap_mc_uncertainty.add_argument(
         "--spatial-localization",
         action="store_true",
         help="Run the preregistered geographic-kernel comparator when its spatial preflight passes.",
     )
-    geobwer_mc_uncertainty.add_argument("--output-dir", type=Path, required=True)
+    tailgap_mc_uncertainty.add_argument("--output-dir", type=Path, required=True)
 
-    geobwer_ml_uncertainty = subparsers.add_parser(
-        "geobwer-multilabel-uncertainty",
-        help="Run validation-calibrated false-negative CRC and selective GeoBWER on a formal multilabel bundle.",
+    tailgap_ml_uncertainty = subparsers.add_parser(
+        "tailgap-multilabel-uncertainty",
+        help="Run validation-calibrated false-negative CRC and selective Tailgap on a formal multilabel bundle.",
     )
-    geobwer_ml_uncertainty.add_argument("--calibration-probabilities", type=Path, required=True)
-    geobwer_ml_uncertainty.add_argument("--calibration-manifest", type=Path)
-    geobwer_ml_uncertainty.add_argument("--test-formal-dir", type=Path, required=True)
-    geobwer_ml_uncertainty.add_argument("--protocol", type=Path, required=True)
-    geobwer_ml_uncertainty.add_argument("--group-column", action="append", required=True)
-    geobwer_ml_uncertainty.add_argument("--selective-coverage", action="append", type=float)
-    geobwer_ml_uncertainty.add_argument("--crc-alpha", type=float, default=0.10)
-    geobwer_ml_uncertainty.add_argument("--bootstrap", type=int, default=2000)
-    geobwer_ml_uncertainty.add_argument("--seed", type=int, default=42)
-    geobwer_ml_uncertainty.add_argument(
+    tailgap_ml_uncertainty.add_argument("--calibration-probabilities", type=Path, required=True)
+    tailgap_ml_uncertainty.add_argument("--calibration-manifest", type=Path)
+    tailgap_ml_uncertainty.add_argument("--test-formal-dir", type=Path, required=True)
+    tailgap_ml_uncertainty.add_argument("--protocol", type=Path, required=True)
+    tailgap_ml_uncertainty.add_argument("--group-column", action="append", required=True)
+    tailgap_ml_uncertainty.add_argument("--selective-coverage", action="append", type=float)
+    tailgap_ml_uncertainty.add_argument("--crc-alpha", type=float, default=0.10)
+    tailgap_ml_uncertainty.add_argument("--bootstrap", type=int, default=2000)
+    tailgap_ml_uncertainty.add_argument("--seed", type=int, default=42)
+    tailgap_ml_uncertainty.add_argument(
         "--spatial-localization-preflight",
         action="store_true",
         help="Record all-task spatial-localization eligibility without replacing multilabel CRC.",
     )
-    geobwer_ml_uncertainty.add_argument("--output-dir", type=Path, required=True)
+    tailgap_ml_uncertainty.add_argument("--output-dir", type=Path, required=True)
 
-    geobwer_spatial_upgrade = subparsers.add_parser(
-        "geobwer-spatial-conformal-upgrade",
+    tailgap_spatial_upgrade = subparsers.add_parser(
+        "tailgap-spatial-conformal-upgrade",
         help="Add coordinates to existing multiclass calibration probabilities and run the spatial comparator without rerunning the model.",
     )
-    geobwer_spatial_upgrade.add_argument("--calibration-probabilities", type=Path, required=True)
-    geobwer_spatial_upgrade.add_argument("--calibration-metadata", type=Path, required=True)
-    geobwer_spatial_upgrade.add_argument("--calibration-manifest", type=Path)
-    geobwer_spatial_upgrade.add_argument("--test-formal-dir", type=Path, required=True)
-    geobwer_spatial_upgrade.add_argument("--protocol", type=Path, required=True)
-    geobwer_spatial_upgrade.add_argument("--group-column", action="append", required=True)
-    geobwer_spatial_upgrade.add_argument("--conformal-method", action="append", choices=["lac", "aps", "raps"])
-    geobwer_spatial_upgrade.add_argument("--alpha", type=float, default=0.10)
-    geobwer_spatial_upgrade.add_argument("--bootstrap", type=int, default=2000)
-    geobwer_spatial_upgrade.add_argument("--seed", type=int, default=42)
-    geobwer_spatial_upgrade.add_argument("--output-dir", type=Path, required=True)
+    tailgap_spatial_upgrade.add_argument("--calibration-probabilities", type=Path, required=True)
+    tailgap_spatial_upgrade.add_argument("--calibration-metadata", type=Path, required=True)
+    tailgap_spatial_upgrade.add_argument("--calibration-manifest", type=Path)
+    tailgap_spatial_upgrade.add_argument("--test-formal-dir", type=Path, required=True)
+    tailgap_spatial_upgrade.add_argument("--protocol", type=Path, required=True)
+    tailgap_spatial_upgrade.add_argument("--group-column", action="append", required=True)
+    tailgap_spatial_upgrade.add_argument("--conformal-method", action="append", choices=["lac", "aps", "raps"])
+    tailgap_spatial_upgrade.add_argument("--alpha", type=float, default=0.10)
+    tailgap_spatial_upgrade.add_argument("--bootstrap", type=int, default=2000)
+    tailgap_spatial_upgrade.add_argument("--seed", type=int, default=42)
+    tailgap_spatial_upgrade.add_argument("--output-dir", type=Path, required=True)
     return parser
 
 
 def main(argv: list[str] | None = None, *, parser: argparse.ArgumentParser | None = None) -> None:
     active_parser = parser if parser is not None else build_parser()
     args = active_parser.parse_args(argv)
-    brand = "Tailgap" if active_parser.prog == "tailgap" else "GeoBWER"
+    brand = "Tailgap" if active_parser.prog == "tailgap" else "Tailgap"
     if args.command == "run-dummy":
         artifacts = run_dummy_pipeline(args.output_dir, num_samples=args.num_samples, seed=args.seed)
         print(f"Dummy fairness audit complete: {args.output_dir}")
@@ -638,7 +638,7 @@ def main(argv: list[str] | None = None, *, parser: argparse.ArgumentParser | Non
                 run_bwer=args.run_bwer,
                 bwer_bootstrap=args.bwer_bootstrap,
                 write_formal_outputs=args.write_formal_outputs,
-                geobwer_protocol=args.geobwer_protocol,
+                tailgap_protocol=args.tailgap_protocol,
             )
         )
         print(f"fMoW-Sentinel classification prototype complete: {args.output_dir}")
@@ -861,11 +861,11 @@ def main(argv: list[str] | None = None, *, parser: argparse.ArgumentParser | Non
         print(f"BWER support preflight complete: {args.output_dir}")
         for name, path in artifacts.items():
             print(f"{name}: {path}")
-    elif args.command == "geobwer-audit":
-        protocol = _load_geobwer_protocol(args.protocol)
+    elif args.command == "tailgap-audit":
+        protocol = _load_tailgap_protocol(args.protocol)
         rows = read_csv_rows(args.audit_table)
         groups = args.group_column or [protocol.group_variable]
-        result = geobwer_audit_rows(
+        result = tailgap_audit_rows(
             rows,
             group_columns=groups,
             protocol=protocol,
@@ -882,8 +882,8 @@ def main(argv: list[str] | None = None, *, parser: argparse.ArgumentParser | Non
         print(f"{brand} audit complete: {args.output_dir}")
         for name, path in artifacts.items():
             print(f"{name}: {path}")
-    elif args.command == "geobwer-compare":
-        protocol = _load_geobwer_protocol(args.protocol)
+    elif args.command == "tailgap-compare":
+        protocol = _load_tailgap_protocol(args.protocol)
         rows_a = read_csv_rows(args.model_a_table)
         rows_b = read_csv_rows(args.model_b_table)
         unit_column = args.unit_column or protocol.independent_unit_column
@@ -895,7 +895,7 @@ def main(argv: list[str] | None = None, *, parser: argparse.ArgumentParser | Non
         index_a = {str(row.get(unit_column)): row for row in rows_a}
         index_b = {str(row.get(unit_column)): row for row in rows_b}
         if len(index_a) != len(rows_a) or len(index_b) != len(rows_b):
-            raise ValueError("geobwer-compare requires one row per independent unit in each table.")
+            raise ValueError("tailgap-compare requires one row per independent unit in each table.")
         common = tuple(sorted(set(index_a) & set(index_b)))
         if len(common) < 2:
             raise ValueError("Fewer than two common independent units.")
@@ -904,7 +904,7 @@ def main(argv: list[str] | None = None, *, parser: argparse.ArgumentParser | Non
                 raise ValueError(f"Group mismatch for paired unit={unit}.")
             if str(index_a[unit].get(cluster_column)) != str(index_b[unit].get(cluster_column)):
                 raise ValueError(f"Cluster mismatch for paired unit={unit}.")
-        result = geobwer_compare(
+        result = tailgap_compare(
             loss_a=[float(index_a[unit][loss_column]) for unit in common],
             loss_b=[float(index_b[unit][loss_column]) for unit in common],
             groups=[index_a[unit][group_column] for unit in common],
@@ -926,18 +926,18 @@ def main(argv: list[str] | None = None, *, parser: argparse.ArgumentParser | Non
         row["validity"] = result.validity.value
         row["common_groups"] = ";".join(result.common_groups)
         row["protocol_hash"] = protocol.signature
-        write_csv(output / "geobwer_model_comparison.csv", [row])
-        (output / "geobwer_model_comparison.json").write_text(json.dumps(row, ensure_ascii=False, indent=2), encoding="utf-8")
+        write_csv(output / "tailgap_model_comparison.csv", [row])
+        (output / "tailgap_model_comparison.json").write_text(json.dumps(row, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"{brand} paired comparison complete: {args.output_dir}")
-    elif args.command == "geobwer-inventory":
-        protocol = _load_geobwer_protocol(args.protocol)
+    elif args.command == "tailgap-inventory":
+        protocol = _load_tailgap_protocol(args.protocol)
         records = inventory_artifacts(args.input, protocol)
         artifacts = write_inventory_report(records, protocol, args.output_dir)
         print(f"{brand} artifact inventory complete: {args.output_dir}")
         for name, path in artifacts.items():
             print(f"{name}: {path}")
-    elif args.command == "geobwer-multiclass-uncertainty":
-        protocol = _load_geobwer_protocol(args.protocol)
+    elif args.command == "tailgap-multiclass-uncertainty":
+        protocol = _load_tailgap_protocol(args.protocol)
         artifacts = run_multiclass_uncertainty_suite(
             args.calibration_probabilities,
             args.test_formal_dir,
@@ -954,8 +954,8 @@ def main(argv: list[str] | None = None, *, parser: argparse.ArgumentParser | Non
         print(f"{brand} multiclass uncertainty audit complete: {args.output_dir}")
         for name, path in artifacts.items():
             print(f"{name}: {path}")
-    elif args.command == "geobwer-multilabel-uncertainty":
-        protocol = _load_geobwer_protocol(args.protocol)
+    elif args.command == "tailgap-multilabel-uncertainty":
+        protocol = _load_tailgap_protocol(args.protocol)
         artifacts = run_multilabel_uncertainty_suite(
             args.calibration_probabilities,
             args.test_formal_dir,
@@ -971,8 +971,8 @@ def main(argv: list[str] | None = None, *, parser: argparse.ArgumentParser | Non
         print(f"{brand} multilabel uncertainty audit complete: {args.output_dir}")
         for name, path in artifacts.items():
             print(f"{name}: {path}")
-    elif args.command == "geobwer-spatial-conformal-upgrade":
-        protocol = _load_geobwer_protocol(args.protocol)
+    elif args.command == "tailgap-spatial-conformal-upgrade":
+        protocol = _load_tailgap_protocol(args.protocol)
         artifacts = run_multiclass_spatial_upgrade(
             args.calibration_probabilities,
             args.calibration_metadata,

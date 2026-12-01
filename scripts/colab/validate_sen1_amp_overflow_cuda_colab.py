@@ -103,7 +103,7 @@ def main() -> None:
     ):
         raise RuntimeError("A normal batch did not update after overflow recovery.")
     payload = {
-        "schema": "geobwer.sen1floods11.amp_cuda_gate.v1",
+        "schema": "tailgap.sen1floods11.amp_cuda_gate.v1",
         "status": "pass",
         "gpu_name": torch.cuda.get_device_name(device),
         "torch_version": torch.__version__,

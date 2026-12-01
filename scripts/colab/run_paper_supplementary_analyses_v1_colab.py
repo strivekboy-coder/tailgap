@@ -57,8 +57,8 @@ def copy_tree_progress(source: Path, destination: Path) -> None:
 def find_paired_roots(project: Path) -> dict[str, Path]:
     out = project / "outputs"
     candidates = {
-        "TerraMind": [out / "geobwer_final_v3/reben_terramind_paired_shift_v1"],
-        "CROMA": [out / "reben_croma_paired_shift_v1", out / "geobwer_final_v3/reben_croma_paired_shift_v1"],
+        "TerraMind": [out / "tailgap_final_v3/reben_terramind_paired_shift_v1"],
+        "CROMA": [out / "reben_croma_paired_shift_v1", out / "tailgap_final_v3/reben_croma_paired_shift_v1"],
     }
     found = {}
     for model, values in candidates.items():
@@ -115,8 +115,8 @@ def resolve_alpha_boundary_exports(root: Path, expected_countries: set[str]) -> 
 def preflight(repo: Path, project: Path) -> dict[str, object]:
     output = project / "outputs"
     sen_cache = project / "cache/sen1floods11"
-    sen_results = output / "geobwer_final_v3/sen1_19model_descriptive_v2"
-    sen_locked = output / "geobwer_final_v3/geobwer_evidence_rebuild_v060/sen1_validation_locked_threshold_v12"
+    sen_results = output / "tailgap_final_v3/sen1_19model_descriptive_v2"
+    sen_locked = output / "tailgap_final_v3/tailgap_evidence_rebuild_v060/sen1_validation_locked_threshold_v12"
     assets = {
         "sen_event_metrics": require(sen_results / "event_level_metrics.csv", "canonical Sen1 event metrics"),
         "sen_source_contract": require(sen_results / "source_contract.json", "canonical Sen1 source contract"),
@@ -213,8 +213,8 @@ def build_bootstrap_specs(project: Path, output_dir: Path, paired_roots: dict[st
     output = project / "outputs"
     specs = []
     roots = [
-        ("fmow", "DOFAv2", output / "geobwer_final_v3/fmow_dofav2_geo_clean_v1"),
-        ("fmow", "ResNet50", output / "geobwer_final_v3/fmow_resnet50_common9_v1"),
+        ("fmow", "DOFAv2", output / "tailgap_final_v3/fmow_dofav2_geo_clean_v1"),
+        ("fmow", "ResNet50", output / "tailgap_final_v3/fmow_resnet50_common9_v1"),
         ("fmow", "TerraMind", output / "experiment9_terramind_fmow_v1"),
     ]
     for task, model, root in roots:
@@ -223,7 +223,7 @@ def build_bootstrap_specs(project: Path, output_dir: Path, paired_roots: dict[st
         for path in sorted(canonical):
             seed = next((part.replace("seed_", "") for part in path.parts if part.startswith("seed_")), "unspecified")
             seed_dir = path.parent.parent
-            summary_candidates = [seed_dir / "geobwer/geobwer_summary.csv", seed_dir / "geobwer_raw/geobwer_summary.csv"]
+            summary_candidates = [seed_dir / "tailgap/tailgap_summary.csv", seed_dir / "tailgap_raw/tailgap_summary.csv"]
             summary = next((candidate for candidate in summary_candidates if candidate.is_file()), None)
             specs.append({
                 "task": task, "model": model, "condition": "primary", "seed": seed,
@@ -248,8 +248,8 @@ def cpu_stage(repo: Path, project: Path, out: Path, n_boot: int) -> None:
     if manifest_status(decision_manifest, {"complete"}):
         print(f"[resume] decision scenario already complete: {decision_manifest}", flush=True)
     else:
-        event_metrics = project / "outputs/geobwer_final_v3/sen1_19model_descriptive_v2/event_level_metrics.csv"
-        threshold_profile = project / "outputs/geobwer_final_v3/geobwer_evidence_rebuild_v060/sen1_validation_locked_threshold_v12/validation_locked_threshold_profile.csv"
+        event_metrics = project / "outputs/tailgap_final_v3/sen1_19model_descriptive_v2/event_level_metrics.csv"
+        threshold_profile = project / "outputs/tailgap_final_v3/tailgap_evidence_rebuild_v060/sen1_validation_locked_threshold_v12/validation_locked_threshold_profile.csv"
         run([sys.executable, str(repo / "scripts/analysis/build_sen1_mean_tail_decision_scenario.py"), "--repo", str(repo), "--event-metrics", str(event_metrics), "--threshold-profile", str(threshold_profile), "--output-dir", str(out / "sen1_decision_scenario")], repo)
 
     interval_manifest = out / "cluster_mtd_intervals/manifest.json"
@@ -258,7 +258,7 @@ def cpu_stage(repo: Path, project: Path, out: Path, n_boot: int) -> None:
         for model in find_paired_roots(project)
     }
     paired_needed = not all(reben_complete.values()) or not manifest_status(interval_manifest, {"complete_with_explicit_unavailable_cases"})
-    paired_local = stage_paired_audits(project, Path("/content/geobwer_paper_supplement_inputs/reben_paired")) if paired_needed else {}
+    paired_local = stage_paired_audits(project, Path("/content/tailgap_paper_supplement_inputs/reben_paired")) if paired_needed else {}
     for model, complete in reben_complete.items():
         if complete:
             print(f"[resume] reBEN shift-error analysis already complete: {model}", flush=True)
@@ -271,7 +271,7 @@ def cpu_stage(repo: Path, project: Path, out: Path, n_boot: int) -> None:
     if descriptor_ready:
         print(f"[resume] Sen1 chip descriptors already complete: {descriptor_manifest}", flush=True)
     else:
-        local = Path("/content/geobwer_paper_supplement_inputs/sen1floods11")
+        local = Path("/content/tailgap_paper_supplement_inputs/sen1floods11")
         sen_cache = project / "cache/sen1floods11"
         for name in ("S1GRDHand", "S2L1CHand", "LabelHand"):
             copy_tree_progress(sen_cache / name, local / name)
@@ -319,7 +319,7 @@ def start_ee(project: Path, out: Path, ee_project: str, export_folder: str) -> N
     for row in chip.itertuples():
         geometry = ee.Geometry.Rectangle([float(row.bbox_west), float(row.bbox_south), float(row.bbox_east), float(row.bbox_north)], proj="EPSG:4326", geodesic=False)
         features.append(ee.Feature(geometry, {"sample_id": str(row.sample_id), "event_id": str(row.event_id)}))
-    dem_description = "geobwer_sen1_dem_v1"
+    dem_description = "tailgap_sen1_dem_v1"
     if list(export_root.glob("sen1_dem_descriptors_v1*.csv")):
         tasks.append({"kind": "sen1_dem", "description": dem_description, "status": "skipped_completed_export"})
     elif dem_description in active_descriptions:
@@ -346,7 +346,7 @@ def start_ee(project: Path, out: Path, ee_project: str, export_folder: str) -> N
     )
     import pandas as pd
     for country, shard in expected_alpha_country_shards(project).items():
-        description = f"geobwer_alpha_boundary_{country}_v1"
+        description = f"tailgap_alpha_boundary_{country}_v1"
         if list(export_root.glob(f"alpha_boundary_{country}_v1*.csv")):
             tasks.append({"kind": "alpha_boundary", "country": country, "description": description, "status": "skipped_completed_export"})
             continue
@@ -388,7 +388,7 @@ def finish_ee(repo: Path, project: Path, out: Path, export_folder: str, n_boot: 
     dem_path = out / "sen1_event_descriptors/sen1_dem_descriptors_merged.csv"
     dem_path.parent.mkdir(parents=True, exist_ok=True)
     dem.to_csv(dem_path, index=False)
-    event_metrics = project / "outputs/geobwer_final_v3/sen1_19model_descriptive_v2/event_level_metrics.csv"
+    event_metrics = project / "outputs/tailgap_final_v3/sen1_19model_descriptive_v2/event_level_metrics.csv"
     run([sys.executable, str(repo / "scripts/analysis/finish_sen1_event_descriptor_analysis.py"), "--repo", str(repo), "--chip-descriptors", str(out / "sen1_event_descriptors/sen1_chip_descriptors.csv"), "--dem-export", str(dem_path), "--event-metrics", str(event_metrics), "--output-dir", str(out / "sen1_event_descriptors")], repo)
     (out / "final_stage_status.json").write_text(json.dumps({"status": "complete", "alpha_boundary_rows": len(boundary), "sen1_dem_rows": len(dem)}, indent=2), encoding="utf-8")
     verify_outputs(out)
@@ -409,7 +409,7 @@ def verify_outputs(out: Path) -> dict[str, object]:
         rows.append({"component": name, "manifest": str(path), "complete": complete})
     missing = [row["component"] for row in rows if not row["complete"]]
     payload = {
-        "schema": "geobwer.paper_supplementary.completion.v1",
+        "schema": "tailgap.paper_supplementary.completion.v1",
         "status": "complete" if not missing else "incomplete",
         "components": rows,
         "missing_components": missing,

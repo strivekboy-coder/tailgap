@@ -107,7 +107,7 @@ def write_sen1_probability_export(
     manifest_path.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.probability_export.v1",
+                "schema": "tailgap.sen1floods11.probability_export.v1",
                 "writer": "framework_neutral",
                 "sample_count": len(records),
                 "index_part": str(index_path.relative_to(output)),
@@ -405,7 +405,7 @@ def combine_sen1_evaluation_exports(
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if (
             manifest.get("schema")
-            != "geobwer.sen1floods11.combined_evaluation_export.v1"
+            != "tailgap.sen1floods11.combined_evaluation_export.v1"
             or manifest.get("evaluation_sample_count") != 105
             or manifest.get("standard_test_count") != 90
             or manifest.get("bolivia_holdout_count") != 15
@@ -517,7 +517,7 @@ def combine_sen1_evaluation_exports(
     manifest_path.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.combined_evaluation_export.v1",
+                "schema": "tailgap.sen1floods11.combined_evaluation_export.v1",
                 "evaluation_sample_count": 105,
                 "standard_test_count": 90,
                 "bolivia_holdout_count": 15,
@@ -612,7 +612,7 @@ def write_sen1_evaluation_split_report(
     output.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.evaluation_split_report.v1",
+                "schema": "tailgap.sen1floods11.evaluation_split_report.v1",
                 "split_protocol": "official_252_89_90_plus_15_bolivia_holdout",
                 "no_training_or_calibration_leakage": True,
                 "views": summaries,
@@ -620,10 +620,10 @@ def write_sen1_evaluation_split_report(
                     "standard_test": "10-event standard benchmark evaluation",
                     "bolivia_holdout": (
                         "single unseen-event external performance holdout; "
-                        "event-disparity GeoBWER is not identified from one event"
+                        "event-disparity Tailgap is not identified from one event"
                     ),
                     "combined_held_out": (
-                        "primary fixed 11-event deployment-universe GeoBWER audit"
+                        "primary fixed 11-event deployment-universe Tailgap audit"
                     ),
                 },
             },
@@ -759,7 +759,7 @@ def write_sen1_descriptive_probability_report(
         for event, values in sorted(event_values.items())
     }
     payload = {
-        "schema": "geobwer.sen1floods11.descriptive_probability_report.v1",
+        "schema": "tailgap.sen1floods11.descriptive_probability_report.v1",
         "status": "descriptive_only",
         "formal_evidence": False,
         "model": str(model_name),
@@ -779,13 +779,13 @@ def write_sen1_descriptive_probability_report(
         "maximum_chip_iou_risk": float(np.max(risks)),
         "event_count": len(event_summary),
         "events": event_summary,
-        "inferential_geobwer_run": False,
+        "inferential_tailgap_run": False,
         "bootstrap_run": False,
         "significance_claim_permitted": False,
         "interpretation": (
             "Descriptive point summaries only. The pre-registered common "
             "spatial calibration failed, so this report is not a formal "
-            "GeoBWER estimate and carries no inferential claim."
+            "Tailgap estimate and carries no inferential claim."
         ),
     }
     output = Path(output_json)
@@ -827,7 +827,7 @@ def calibrate_common_sen1_spatial_blocks(
     A failed calibration is itself formal validation-only evidence.  Callers
     may request a durable failure report and continue with explicitly
     descriptive outputs, but a failed report is never accepted by the formal
-    GeoBWER finalizer.
+    Tailgap finalizer.
     """
 
     if not validation_exports:
@@ -890,7 +890,7 @@ def calibrate_common_sen1_spatial_blocks(
     if output.exists():
         previous = json.loads(output.read_text(encoding="utf-8"))
         if (
-            previous.get("schema") != "geobwer.sen1floods11.common_spatial_block_calibration.v2"
+            previous.get("schema") != "tailgap.sen1floods11.common_spatial_block_calibration.v2"
             or previous.get("calibration_signature") != calibration_signature
         ):
             raise Sen1FormalizationError(
@@ -905,7 +905,7 @@ def calibrate_common_sen1_spatial_blocks(
         previous = json.loads(failure_output.read_text(encoding="utf-8"))
         if (
             previous.get("schema")
-            != "geobwer.sen1floods11.common_spatial_block_calibration_failure.v1"
+            != "tailgap.sen1floods11.common_spatial_block_calibration_failure.v1"
             or previous.get("calibration_signature") != calibration_signature
             or previous.get("calibration_panel_scope")
             != str(calibration_panel_scope)
@@ -983,7 +983,7 @@ def calibrate_common_sen1_spatial_blocks(
             }
         failure_payload = {
             "schema": (
-                "geobwer.sen1floods11."
+                "tailgap.sen1floods11."
                 "common_spatial_block_calibration_failure.v1"
             ),
             "status": "calibration_invalid",
@@ -991,7 +991,7 @@ def calibrate_common_sen1_spatial_blocks(
             "validation_only": True,
             "selection_data": "validation_only",
             "validity": Validity.SPATIAL_BLOCK_NOT_CALIBRATED.value,
-            "inferential_geobwer_permitted": False,
+            "inferential_tailgap_permitted": False,
             "bootstrap_significance_permitted": False,
             "model_panel_inference_permitted": False,
             "calibration_panel_scope": str(calibration_panel_scope),
@@ -1018,7 +1018,7 @@ def calibrate_common_sen1_spatial_blocks(
                 "No candidate spatial block size passed the frozen coverage/FPR "
                 "gates for every model in the pre-registered calibration panel. "
                 "Test and Bolivia may be summarized descriptively, but no "
-                "scale-dependent inferential GeoBWER is valid."
+                "scale-dependent inferential Tailgap is valid."
             ),
         }
         failure_output.parent.mkdir(parents=True, exist_ok=True)
@@ -1043,7 +1043,7 @@ def calibrate_common_sen1_spatial_blocks(
     )
     selected = float(ranked[0])
     payload = {
-        "schema": "geobwer.sen1floods11.common_spatial_block_calibration.v2",
+        "schema": "tailgap.sen1floods11.common_spatial_block_calibration.v2",
         "validity": Validity.VALID.value,
         "all_models_passed": True,
         "calibration_panel_scope": str(calibration_panel_scope),
@@ -1149,7 +1149,7 @@ def finalize_sen1_probability_export(
     split: str = "test",
     evaluation_split_role: str | None = None,
 ) -> FormalOutputBundle:
-    """Formalize any Sen1 model through one shared GeoBWER contract."""
+    """Formalize any Sen1 model through one shared Tailgap contract."""
 
     source_rows, source_probabilities, source_targets, source_valid = _load_units(
         export_dir, data_root=data_root, metadata_csv=metadata_csv
@@ -1230,7 +1230,7 @@ def finalize_sen1_probability_export(
     )
     calibration_path = Path(block_calibration_path)
     calibration = json.loads(calibration_path.read_text(encoding="utf-8"))
-    if calibration.get("schema") != "geobwer.sen1floods11.common_spatial_block_calibration.v2":
+    if calibration.get("schema") != "tailgap.sen1floods11.common_spatial_block_calibration.v2":
         raise Sen1FormalizationError("Unrecognized Sen1 spatial-block calibration schema.")
     if calibration.get("selection_data") != "validation_only":
         raise Sen1FormalizationError("Spatial block calibration must be selected on validation data only.")

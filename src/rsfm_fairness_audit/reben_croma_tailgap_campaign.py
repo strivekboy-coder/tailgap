@@ -68,7 +68,7 @@ class RebenCROMAConfig:
     embedding_cache_root: Path | None = None
     persistent_embedding_cache_root: Path | None = None
     metadata_snow_cloud_parquet: Path | None = None
-    geobwer_protocol: Path = Path("configs/geobwer/reben.yaml")
+    tailgap_protocol: Path = Path("configs/tailgap/reben.yaml")
     device: str = "auto"
     batch_size: int = 64
     embedding_chunk_size: int = 4096
@@ -161,7 +161,7 @@ def calibrate_reben_croma_train_normalization(
             "pixel_count_per_channel": count,
         }
     payload = {
-        "schema": "geobwer.reben.croma_train_normalization.v1",
+        "schema": "tailgap.reben.croma_train_normalization.v1",
         "selection_split": "train",
         "test_rows_used": False,
         "policy": "train_split_fixed_channel_mean_plus_minus_2std_then_uint8_and_float_0_1",
@@ -182,7 +182,7 @@ def _load_stats(
             f"Missing train-only CROMA normalization statistics: {path}. Run calibration before inference."
         )
     payload = json.loads(path.read_text(encoding="utf-8"))
-    if payload.get("schema") != "geobwer.reben.croma_train_normalization.v1":
+    if payload.get("schema") != "tailgap.reben.croma_train_normalization.v1":
         raise RebenCROMAError("Unrecognized CROMA normalization schema.")
     if payload.get("selection_split") != "train" or payload.get("test_rows_used") is not False:
         raise RebenCROMAError("CROMA normalization must be frozen on train data only.")
@@ -224,7 +224,7 @@ def run_reben_croma_campaign(config: RebenCROMAConfig) -> dict[str, Path]:
         config,
         adapter=adapter,
         model_name=f"croma_base_{slug}_seed_{config.seed}",
-        campaign_schema="geobwer.reben.croma_campaign.v2",
+        campaign_schema="tailgap.reben.croma_campaign.v2",
     )
     persist_output(config.output_dir, config.persistent_output_dir, label=f"croma-{mode}-complete")
     return artifacts

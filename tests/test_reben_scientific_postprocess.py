@@ -71,7 +71,7 @@ def _fixture(root: Path) -> list[Path]:
                             "label_cardinality": cardinality[index],
                             "snow_cloud_status": "clear" if index % 2 == 0 else "affected",
                             "protocol_hash": "shared_protocol",
-                            "metric_version": "geobwer_fractional_1.1",
+                            "metric_version": "tailgap_fractional_1.1",
                         }
                     )
                 write_csv(formal / "formal_audit_table.csv", rows)
@@ -99,8 +99,8 @@ def _fixture(root: Path) -> list[Path]:
                     ],
                 )
                 write_csv(
-                    run / "geobwer" / "geobwer_summary.csv",
-                    [{"validity": "descriptive_only", "geobwer": 0.1}],
+                    run / "tailgap" / "tailgap_summary.csv",
+                    [{"validity": "descriptive_only", "tailgap": 0.1}],
                 )
                 write_csv(
                     run / "uncertainty_extensions" / "uncertainty_summary.csv",

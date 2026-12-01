@@ -279,7 +279,7 @@ def write_multiclass_bundle(
         protocol=protocol,
         model_lineage=model_lineage,
         dataset_lineage=dataset_lineage,
-        output_schema="geobwer.multiclass.v1",
+        output_schema="tailgap.multiclass.v1",
         extra={"target_encoding": target_encoding},
     )
     return FormalOutputBundle(output, audit_path, probability_path, mapping_path, manifest, len(rows), mapping_hash, model_sig, dataset_sig)
@@ -390,7 +390,7 @@ def write_multilabel_bundle(
         protocol=protocol,
         model_lineage=model_lineage,
         dataset_lineage=dataset_lineage,
-        output_schema="geobwer.multilabel.v1",
+        output_schema="tailgap.multilabel.v1",
         extra={"decision_thresholds": threshold_array.tolist(), "threshold_policy": "frozen_validation_per_class"},
     )
     return FormalOutputBundle(output, audit_path, probability_path, mapping_path, manifest, len(rows), mapping_hash, model_sig, dataset_sig)
@@ -507,7 +507,7 @@ def write_segmentation_bundle(
         protocol=protocol,
         model_lineage=model_lineage,
         dataset_lineage=dataset_lineage,
-        output_schema="geobwer.binary_segmentation.v1",
+        output_schema="tailgap.binary_segmentation.v1",
         extra={"decision_threshold": threshold, "map_count": len(rows)},
     )
     return FormalOutputBundle(output, audit_path, index_path, mapping_path, manifest, len(rows), mapping_hash, model_sig, dataset_sig)

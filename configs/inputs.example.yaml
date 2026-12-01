@@ -1,4 +1,4 @@
-schema: geobwer.release.inputs.v1
+schema: tailgap.release.inputs.v1
 # Paths are relative to the working directory. Copy to inputs.local.yaml locally.
 project_root: data/project
 data_root: data/prepared

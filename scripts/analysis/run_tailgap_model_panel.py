@@ -11,7 +11,7 @@ if str(PROJECT_ROOT / "src") not in sys.path:
 
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol  # noqa: E402
 from rsfm_fairness_audit.config import load_yaml  # noqa: E402
-from rsfm_fairness_audit.geobwer_panel import run_geobwer_model_panel  # noqa: E402
+from rsfm_fairness_audit.tailgap_panel import run_tailgap_model_panel  # noqa: E402
 
 
 def _model_table(value: str) -> tuple[str, Path]:
@@ -33,7 +33,7 @@ def _comparison(value: str) -> tuple[str, str]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Paired common-unit GeoBWER model panel.")
+    parser = argparse.ArgumentParser(description="Paired common-unit Tailgap model panel.")
     parser.add_argument("--model-table", action="append", type=_model_table, required=True)
     parser.add_argument("--protocol", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -54,7 +54,7 @@ def main() -> None:
     if len(tables) != len(args.model_table):
         raise ValueError("Model names in --model-table must be unique.")
     protocol = BWERProtocol.from_mapping(load_yaml(args.protocol))
-    artifacts = run_geobwer_model_panel(
+    artifacts = run_tailgap_model_panel(
         tables,
         args.output_dir,
         protocol=protocol,

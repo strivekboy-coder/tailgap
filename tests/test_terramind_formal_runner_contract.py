@@ -50,7 +50,7 @@ def _prithvi_manifest(path: Path, validation_export: Path) -> Path:
         json.dumps(
             {
                 "schema": (
-                    "geobwer.sen1floods11."
+                    "tailgap.sen1floods11."
                     "prithvi_tl_probability_migration.v3"
                 ),
                 "formal_evidence": True,
@@ -138,7 +138,7 @@ def test_audited_unet_exports_resolve_persistent_copy_without_rewrite(
         json.dumps(
             {
                 "schema": (
-                    "geobwer.sen1floods11.supervised_panel.v6"
+                    "tailgap.sen1floods11.supervised_panel.v6"
                 ),
                 "formal_evidence": True,
                 "package_version": "0.4.28",
@@ -155,7 +155,7 @@ def test_audited_unet_exports_resolve_persistent_copy_without_rewrite(
         json.dumps(
             {
                 "schema": (
-                    "geobwer.sen1floods11.unet_artifact_audit.v1"
+                    "tailgap.sen1floods11.unet_artifact_audit.v1"
                 ),
                 "status": "pass",
                 "model_count": 9,
@@ -207,7 +207,7 @@ def test_resume_contract_reuses_fit_and_validation_without_execution(
     fit_protocol.write_text(
         json.dumps(
             {
-                "schema": "geobwer.terramind.fit_protocol.v2",
+                "schema": "tailgap.terramind.fit_protocol.v2",
                 "config_sha256": file_sha256(config),
                 "backbone_checkpoint_sha256": backbone_sha,
                 "backbone_revision": TERRAMIND_OFFICIAL_REVISION,
@@ -247,7 +247,7 @@ def test_resume_contract_reuses_fit_and_validation_without_execution(
     (export / "prediction_completion_contract.json").write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.terramind_prediction_protocol.v1",
+                "schema": "tailgap.sen1floods11.terramind_prediction_protocol.v1",
                 "config_sha256": file_sha256(prediction_config),
                 "checkpoint_sha256": file_sha256(checkpoint),
                 "input_quality_contract_sha256": input_quality_sha,

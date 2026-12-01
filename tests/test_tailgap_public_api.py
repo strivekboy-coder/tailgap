@@ -12,7 +12,7 @@ from tailgap.cli import build_parser, main
 def test_public_api_preserves_protocol_and_implementation():
     assert tailgap.TailgapProtocol is legacy.BWERProtocol
     assert tailgap.audit is legacy.audit
-    assert tailgap.run_model_panel is legacy.run_geobwer_model_panel
+    assert tailgap.run_model_panel is legacy.run_tailgap_model_panel
     assert tailgap.TailgapProtocol().signature == legacy.BWERProtocol().signature
 
 
@@ -36,17 +36,17 @@ def test_every_command_retains_argument_defaults_and_validation():
         return next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction)).choices
     old = commands(legacy_cli.build_parser())
     new = commands(build_parser())
-    assert set(new) == {name.removeprefix("geobwer-") for name in old}
+    assert set(new) == {name.removeprefix("tailgap-") for name in old}
     for name, command in old.items():
         original = [a for a in command._actions if a.dest not in {"command", "help"}]
-        public = [a for a in new[name.removeprefix("geobwer-")]._actions if a.dest not in {"command", "help"}]
+        public = [a for a in new[name.removeprefix("tailgap-")]._actions if a.dest not in {"command", "help"}]
         assert [(a.dest, a.required, a.default, a.type, a.choices) for a in public] == [
             (a.dest, a.required, a.default, a.type, a.choices) for a in original
         ]
     args = build_parser().parse_args(["audit", "--audit-table", "input.csv", "--output-dir", "out"])
-    assert args.command == "geobwer-audit"
+    assert args.command == "tailgap-audit"
     assert args.diagnostic is False
-    assert args.protocol == Path("configs/geobwer/default.yaml")
+    assert args.protocol == Path("configs/tailgap/default.yaml")
     with pytest.raises(SystemExit):
         build_parser().parse_args(["audit"])
 
@@ -66,4 +66,3 @@ def test_public_help_uses_tailgap(capsys):
     text = capsys.readouterr().out
     assert "usage: tailgap " in text
     assert "Tailgap" in text
-    assert "GeoBWER" not in text

@@ -20,9 +20,9 @@ from rsfm_fairness_audit.paired_probability_diagnostics import (
 from rsfm_fairness_audit.reben_sensor_audit import default_reben_class_names
 
 
-LABEL_BUDGET_SCHEMA = "geobwer.reben.label_budget.postprocess.v1"
-PAIRED_SHIFT_SCHEMA = "geobwer.reben.paired_sensor_shift.postprocess.v1"
-FINAL_EVIDENCE_SCHEMA = "geobwer.optimization_1_7.final_evidence.v1"
+LABEL_BUDGET_SCHEMA = "tailgap.reben.label_budget.postprocess.v1"
+PAIRED_SHIFT_SCHEMA = "tailgap.reben.paired_sensor_shift.postprocess.v1"
+FINAL_EVIDENCE_SCHEMA = "tailgap.optimization_1_7.final_evidence.v1"
 DEFAULT_BUDGETS = (0.05, 0.10, 0.25, 0.50, 1.00)
 DEFAULT_SEEDS = (42, 73, 101)
 
@@ -94,7 +94,7 @@ def _label_budget_figures(rows: Sequence[Mapping[str, Any]], output: Path) -> li
         ("macro_ap", "Macro AP", True),
         ("macro_f1", "Macro F1", True),
         ("mean_risk", "Mean country risk", False),
-        ("geobwer_beta_0_10", "GeoBWER (beta=0.10)", False),
+        ("tailgap_beta_0_10", "Tailgap (beta=0.10)", False),
     )
     fig, axes = plt.subplots(2, 2, figsize=(10.5, 7.5), squeeze=False)
     palette = ("#0072B2", "#D55E00", "#009E73", "#CC79A7")
@@ -174,7 +174,7 @@ def postprocess_label_budget(
         full_sets.append(previous)
     full_budget_common_universe = bool(full_sets) and all(values == full_sets[0] for values in full_sets[1:])
     fixed_test = len({_int(row.get("test_samples")) for row in rows}) == 1
-    primary_columns = ("macro_ap", "macro_f1", "mean_risk", "tail_risk_beta_0_10", "geobwer_beta_0_10")
+    primary_columns = ("macro_ap", "macro_f1", "mean_risk", "tail_risk_beta_0_10", "tailgap_beta_0_10")
 
     aggregate_rows: list[dict[str, Any]] = []
     for budget in sorted(float(value) for value in expected_budgets):
@@ -200,7 +200,7 @@ def postprocess_label_budget(
             "delta_macro_f1": _float(keyed[float(high)].get("macro_f1")) - _float(keyed[float(low)].get("macro_f1")),
             "delta_mean_risk": _float(keyed[float(high)].get("mean_risk")) - _float(keyed[float(low)].get("mean_risk")),
             "delta_tail_risk": _float(keyed[float(high)].get("tail_risk_beta_0_10")) - _float(keyed[float(low)].get("tail_risk_beta_0_10")),
-            "delta_geobwer": _float(keyed[float(high)].get("geobwer_beta_0_10")) - _float(keyed[float(low)].get("geobwer_beta_0_10")),
+            "delta_tailgap": _float(keyed[float(high)].get("tailgap_beta_0_10")) - _float(keyed[float(low)].get("tailgap_beta_0_10")),
         })
     endpoint_path = output / "label_budget_endpoint_changes.csv"
     write_csv(endpoint_path, endpoint_rows)
@@ -235,7 +235,7 @@ def postprocess_label_budget(
         "- Frozen design: nested independent units; validation and test sets fixed; test excluded from selection.", "",
         "## Audit", "", *[f"- `{name}`: `{passed}`" for name, passed in gates.items()], "",
         "## Interpretation boundary", "",
-        "The curves estimate how aggregate performance, mean geographic risk, tail risk, and GeoBWER change with labelled independent-unit budget. Non-monotonic seed paths remain reported rather than smoothed away.",
+        "The curves estimate how aggregate performance, mean geographic risk, tail risk, and Tailgap change with labelled independent-unit budget. Non-monotonic seed paths remain reported rather than smoothed away.",
     ]) + "\n", encoding="utf-8")
     if not all(gates.values()):
         failed = ", ".join(name for name, passed in gates.items() if not passed)
@@ -254,7 +254,7 @@ def _paired_shift_figures(
     paths: list[Path] = []
     metrics = (
         ("macro_ap", "Macro AP"), ("mean_risk", "Mean country risk"),
-        ("tail_risk_beta_0_10", "Tail country risk"), ("geobwer_beta_0_10", "GeoBWER"),
+        ("tail_risk_beta_0_10", "Tail country risk"), ("tailgap_beta_0_10", "Tailgap"),
     )
     fig, axes = plt.subplots(2, 2, figsize=(9.5, 7.5), squeeze=False)
     palette = ("#0072B2", "#D55E00", "#009E73", "#CC79A7")
@@ -288,7 +288,7 @@ def _paired_shift_figures(
 
     delta_columns = (
         ("delta_mean_risk", "Mean risk"), ("delta_tail_risk", "Tail risk"),
-        ("delta_geobwer", "GeoBWER"), ("tail_acceleration_minus_mean", "Tail acceleration"),
+        ("delta_tailgap", "Tailgap"), ("tail_acceleration_minus_mean", "Tail acceleration"),
     )
     fig, ax = plt.subplots(figsize=(9.0, 4.8))
     seeds = [_int(row["seed"]) for row in deltas]
@@ -351,8 +351,8 @@ def postprocess_paired_sensor_shift(
     expected = {(int(seed), domain) for seed in expected_seeds for domain in ("ID", "OOD")}
     observed = {(_int(row.get("seed")), str(row.get("domain"))) for row in summaries}
     delta_seeds = {_int(row.get("seed")) for row in deltas}
-    primary = ("macro_ap", "macro_f1", "mean_risk", "tail_risk_beta_0_10", "geobwer_beta_0_10")
-    delta_columns = ("delta_mean_risk", "delta_tail_risk", "delta_geobwer", "tail_acceleration_minus_mean")
+    primary = ("macro_ap", "macro_f1", "mean_risk", "tail_risk_beta_0_10", "tailgap_beta_0_10")
+    delta_columns = ("delta_mean_risk", "delta_tail_risk", "delta_tailgap", "tail_acceleration_minus_mean")
 
     aggregate_rows = []
     for column in delta_columns:
@@ -524,7 +524,7 @@ def build_final_optimization_evidence(
 
     conclusions: list[dict[str, Any]] = [
         {"item": 1, "status": status_rows[0]["result_status"], "conclusion": "Frozen source lineage and derived evidence are inventoried with hashes; inferential limitations do not suppress valid descriptive estimates.", "evidence": status_rows[0]["evidence"]},
-        {"item": 2, "status": status_rows[1]["result_status"], "conclusion": "Across all four tasks, weighted SD, worst-minus-mean, and GeoBWER are reported together as complementary, non-interchangeable summaries.", "evidence": status_rows[1]["evidence"]},
+        {"item": 2, "status": status_rows[1]["result_status"], "conclusion": "Across all four tasks, weighted SD, worst-minus-mean, and Tailgap are reported together as complementary, non-interchangeable summaries.", "evidence": status_rows[1]["evidence"]},
         {"item": 3, "status": status_rows[2]["result_status"], "conclusion": "The full slice distribution is retained for all four tasks, including eligible and explicitly labelled low-support slices where present.", "evidence": status_rows[2]["evidence"]},
         {"item": 4, "status": status_rows[3]["result_status"], "conclusion": "TerraMind cross-task results are joined for within-task descriptive rank comparison; ranks are not treated as directly commensurate cross-task scores.", "evidence": status_rows[3]["evidence"]},
         {"item": 5, "status": status_rows[4]["result_status"], "conclusion": "Compound interaction slices are retained as descriptive burden-localization evidence rather than deleted when formal inference is unsupported.", "evidence": status_rows[4]["evidence"]},

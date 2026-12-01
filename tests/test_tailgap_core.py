@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 
 from rsfm_fairness_audit.bwer_core import (
-    compute_geobwer,
-    compute_geobwer_profile,
+    compute_tailgap,
+    compute_tailgap_profile,
     fractional_tail_allocation,
     legacy_whole_slice_bwer,
 )
@@ -18,12 +18,12 @@ from rsfm_fairness_audit.bwer_standardization import common_group_support, parti
 def test_fractional_bwer_embeds_legacy_at_integer_equal_mass() -> None:
     risks = {f"g{index}": value for index, value in enumerate([0.9, 0.7, 0.4, 0.2, 0.1])}
     for beta in (0.2, 0.4, 0.6, 1.0):
-        assert compute_geobwer(risks, beta).bwer == pytest.approx(legacy_whole_slice_bwer(risks, beta))
+        assert compute_tailgap(risks, beta).bwer == pytest.approx(legacy_whole_slice_bwer(risks, beta))
 
 
 def test_fractional_tail_has_exact_mass_for_small_g() -> None:
     risks = {f"event_{index}": index / 10 for index in range(11)}
-    point = compute_geobwer(risks, beta=0.10)
+    point = compute_tailgap(risks, beta=0.10)
     selected = dict(point.allocation.selected_mass)
     assert sum(selected.values()) == pytest.approx(0.10)
     assert selected["event_10"] == pytest.approx(1.0 / 11.0)
@@ -33,15 +33,15 @@ def test_fractional_tail_has_exact_mass_for_small_g() -> None:
 
 def test_bwer_profile_endpoints_and_monotonicity() -> None:
     risks = {"a": 0.8, "b": 0.5, "c": 0.1}
-    profile = compute_geobwer_profile(risks, (0.01, 0.2, 0.5, 1.0))
+    profile = compute_tailgap_profile(risks, (0.01, 0.2, 0.5, 1.0))
     assert profile[0].bwer == pytest.approx(max(risks.values()) - np.mean(list(risks.values())))
     assert profile[-1].bwer == pytest.approx(0.0)
     assert all(left.bwer >= right.bwer - 1e-12 for left, right in zip(profile, profile[1:]))
 
 
 def test_mass_preserving_equal_risk_clone_is_invariant() -> None:
-    original = compute_geobwer({"a": 0.8, "b": 0.2}, 0.3, {"a": 0.6, "b": 0.4})
-    cloned = compute_geobwer({"a1": 0.8, "a2": 0.8, "b": 0.2}, 0.3, {"a1": 0.2, "a2": 0.4, "b": 0.4})
+    original = compute_tailgap({"a": 0.8, "b": 0.2}, 0.3, {"a": 0.6, "b": 0.4})
+    cloned = compute_tailgap({"a1": 0.8, "a2": 0.8, "b": 0.2}, 0.3, {"a1": 0.2, "a2": 0.4, "b": 0.4})
     assert cloned.mean_risk == pytest.approx(original.mean_risk)
     assert cloned.tail_risk == pytest.approx(original.tail_risk)
     assert cloned.bwer == pytest.approx(original.bwer)
@@ -115,9 +115,9 @@ def test_common_support_is_model_independent_and_hashed() -> None:
 
 def test_invalid_beta_and_weights_fail_loudly() -> None:
     with pytest.raises(ValueError):
-        compute_geobwer({"a": 0.1, "b": 0.2}, 0.0)
+        compute_tailgap({"a": 0.1, "b": 0.2}, 0.0)
     with pytest.raises(ValueError):
-        compute_geobwer({"a": 0.1, "b": 0.2}, 0.5, {"a": 1.0})
+        compute_tailgap({"a": 0.1, "b": 0.2}, 0.5, {"a": 1.0})
     with pytest.raises(ValueError):
         BWERProtocol(confidence_level=1.0)
     with pytest.raises(ValueError, match="requires standardization_weights"):

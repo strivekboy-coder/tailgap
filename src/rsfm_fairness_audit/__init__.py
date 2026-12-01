@@ -2,9 +2,9 @@
 
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol, EvidenceStatus, Protocol, Validity
 from rsfm_fairness_audit.risk_spec import RiskSpec
-from rsfm_fairness_audit.geobwer import audit, audit_rows, compare, confirm
-from rsfm_fairness_audit.geobwer_panel import run_geobwer_model_panel
-from rsfm_fairness_audit.geobwer_extensions import (
+from rsfm_fairness_audit.tailgap import audit, audit_rows, compare, confirm
+from rsfm_fairness_audit.tailgap_panel import run_tailgap_model_panel
+from rsfm_fairness_audit.tailgap_extensions import (
     run_multiclass_spatial_upgrade,
     run_multiclass_uncertainty_suite,
     run_multilabel_uncertainty_suite,
@@ -23,7 +23,7 @@ __all__ = [
     "audit_rows",
     "compare",
     "confirm",
-    "run_geobwer_model_panel",
+    "run_tailgap_model_panel",
     "run_multiclass_spatial_upgrade",
     "run_multiclass_uncertainty_suite",
     "run_multilabel_uncertainty_suite",
@@ -31,4 +31,4 @@ __all__ = [
     "SpatialConformalConfig",
 ]
 
-__version__ = "0.6.3"
+__version__ = "0.6.4"

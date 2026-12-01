@@ -282,7 +282,7 @@ def run_prithvi_sen1_probability_campaign(
 ) -> dict[str, Path]:
     """Re-export official Prithvi probability maps on the common split.
 
-    This stage deliberately stops before GeoBWER. The all-model validation
+    This stage deliberately stops before Tailgap. The all-model validation
     exports must first be used to freeze one common spatial block calibration.
     """
 
@@ -429,7 +429,7 @@ def run_prithvi_sen1_probability_campaign(
     manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.prithvi_tl_probability_migration.v3",
+                "schema": "tailgap.sen1floods11.prithvi_tl_probability_migration.v3",
                 "formal_evidence": config.diagnostic_max_samples is None,
                 "role": "task_specific_external_validity_reference",
                 "model": model.protocol_model_name,

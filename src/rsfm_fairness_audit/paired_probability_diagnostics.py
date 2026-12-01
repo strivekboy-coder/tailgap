@@ -10,7 +10,7 @@ import numpy as np
 from rsfm_fairness_audit.io import ensure_dir, write_csv
 
 
-SCHEMA = "geobwer.paired_probability_diagnostics.v1"
+SCHEMA = "tailgap.paired_probability_diagnostics.v1"
 
 
 def _average_ranks(values: np.ndarray) -> np.ndarray:

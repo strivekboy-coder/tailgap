@@ -197,15 +197,15 @@ def prepare_assets(drive_cache: Path, local_root: Path, repo_root: Path) -> dict
         for name, specification in REPOSITORIES.items()
     }
     manifest = {
-        "schema": "geobwer.model_assets.v1",
+        "schema": "tailgap.model_assets.v1",
         "checkpoints": checkpoints,
         "repositories": repositories,
         "execution_policy": "Drive is persistent cache; formal model loading uses local /content copies.",
     }
-    local_manifest = local_root / "geobwer_model_assets_manifest.json"
+    local_manifest = local_root / "tailgap_model_assets_manifest.json"
     local_manifest.parent.mkdir(parents=True, exist_ok=True)
     local_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-    drive_manifest = drive_cache / "geobwer_model_assets_manifest.json"
+    drive_manifest = drive_cache / "tailgap_model_assets_manifest.json"
     drive_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     return {**manifest, "local_manifest": str(local_manifest), "drive_manifest": str(drive_manifest)}
 
@@ -217,7 +217,7 @@ def main() -> None:
     parser.add_argument(
         "--drive-cache",
         type=Path,
-        default=Path("data/project/cache/model_assets/geobwer_final_v1"),
+        default=Path("data/project/cache/model_assets/tailgap_final_v1"),
     )
     parser.add_argument("--local-root", type=Path, default=Path("/content/rsfm_model_assets"))
     parser.add_argument("--repo-root", type=Path, default=Path("/content/rsfm_model_repos"))

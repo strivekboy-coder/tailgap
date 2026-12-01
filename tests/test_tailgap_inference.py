@@ -5,8 +5,8 @@ import pytest
 
 from rsfm_fairness_audit.bwer_inference import (
     _multiplier_draws,
-    certified_geobwer,
-    certify_geobwer_from_band,
+    certified_tailgap,
+    certify_tailgap_from_band,
     equal_area_block_ids,
     honest_confirmed_bwer,
     one_sided_calibration_gate,
@@ -55,7 +55,7 @@ def test_simultaneous_band_and_certified_bwer_are_well_formed() -> None:
     assert band.validity == Validity.VALID
     assert band.cluster_count == 60
     assert set(dict(band.lower)) == {"a", "b", "c"}
-    certified = certified_geobwer(losses, groups, clusters, beta=0.2, n_bootstrap=300, seed=3)
+    certified = certified_tailgap(losses, groups, clusters, beta=0.2, n_bootstrap=300, seed=3)
     assert 0.0 <= certified.ci_low <= certified.point.bwer <= certified.ci_high <= 1.0
     assert certified.radius <= certified.weighted_sum_radius
     assert certified.radius <= certified.total_variation_radius
@@ -65,7 +65,7 @@ def test_simultaneous_band_and_certified_bwer_are_well_formed() -> None:
 def test_sharpened_radius_is_exactly_zero_at_beta_one() -> None:
     losses, groups, clusters = _clustered_rows()
     band = simultaneous_group_risk_band(losses, groups, clusters, n_bootstrap=300, seed=3)
-    certified = certify_geobwer_from_band(band, beta=1.0)
+    certified = certify_tailgap_from_band(band, beta=1.0)
     assert certified.point.bwer == pytest.approx(0.0)
     assert certified.radius == pytest.approx(0.0)
     assert certified.ci_low == pytest.approx(0.0)

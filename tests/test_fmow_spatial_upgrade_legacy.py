@@ -125,7 +125,7 @@ def _legacy_fixture(
     panel.write_text(
         json.dumps(
             {
-                "schema": "geobwer.fmow.dofav2_probe_panel.v2",
+                "schema": "tailgap.fmow.dofav2_probe_panel.v2",
                 "components": {
                     "42": {
                         "checkpoint_sha256": file_sha256(checkpoint),

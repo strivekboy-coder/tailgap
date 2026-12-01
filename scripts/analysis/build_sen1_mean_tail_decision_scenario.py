@@ -27,7 +27,7 @@ def main() -> None:
     parser.add_argument(
         "--event-metrics",
         type=Path,
-        default=Path("outputs/geobwer_final_v3/sen1_19model_descriptive_v2/event_level_metrics.csv"),
+        default=Path("outputs/tailgap_final_v3/sen1_19model_descriptive_v2/event_level_metrics.csv"),
     )
     parser.add_argument(
         "--output-dir",
@@ -37,7 +37,7 @@ def main() -> None:
     parser.add_argument(
         "--threshold-profile",
         type=Path,
-        default=Path("outputs/geobwer_final_v3/geobwer_evidence_rebuild_v060/sen1_validation_locked_threshold_v12/validation_locked_threshold_profile.csv"),
+        default=Path("outputs/tailgap_final_v3/tailgap_evidence_rebuild_v060/sen1_validation_locked_threshold_v12/validation_locked_threshold_profile.csv"),
         help="Canonical validation-locked M/T/D profile; never a thesis-derived table.",
     )
     args = parser.parse_args()
@@ -116,7 +116,7 @@ def main() -> None:
         fig.savefig(output / f"sen1_mean_tail_decision_scenario.{ext}", dpi=300, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     write_json(output / "manifest.json", {
-        "schema": "geobwer.paper_supplement.sen1_decision.v1",
+        "schema": "tailgap.paper_supplement.sen1_decision.v1",
         "status": "complete",
         "scientific_role": "retrospective operational illustration",
         "source": str(source.resolve()),

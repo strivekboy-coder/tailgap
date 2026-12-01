@@ -15,7 +15,7 @@ from rsfm_fairness_audit.bwer_risk_adapters import (
     selective_subset,
 )
 from rsfm_fairness_audit.bwer_schema import class_mapping_hash, validate_formal_audit_rows
-from rsfm_fairness_audit.geobwer import audit
+from rsfm_fairness_audit.tailgap import audit
 
 
 def test_task_risk_adapters_produce_bounded_primary_losses() -> None:
@@ -91,7 +91,7 @@ def test_report_card_is_versioned_and_json_serializable() -> None:
         protocol=BWERProtocol(min_clusters_for_default=30),
         n_bootstrap=300,
     )
-    output = Path("work/geobwer_report_test")
+    output = Path("work/tailgap_report_test")
     output.mkdir(parents=True, exist_ok=True)
     artifacts = result.to_report(output)
     payload = json.loads(artifacts["report_card"].read_text(encoding="utf-8"))

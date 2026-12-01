@@ -273,19 +273,19 @@ except ImportError:  # pragma: no cover - exercised when TerraTorch is not insta
                 "Install the frozen Colab dependencies before constructing it."
             )
 
-    GeoBWERClassificationTask = _MissingTerraTorch
-    GeoBWERMultiLabelClassificationTask = _MissingTerraTorch
-    GeoBWERSemanticSegmentationTask = _MissingTerraTorch
-    GeoBWERProbabilityWriter = _MissingTerraTorch
+    TailgapClassificationTask = _MissingTerraTorch
+    TailgapMultiLabelClassificationTask = _MissingTerraTorch
+    TailgapSemanticSegmentationTask = _MissingTerraTorch
+    TailgapProbabilityWriter = _MissingTerraTorch
     PersistentCheckpointMirror = _MissingTerraTorch
     TerraMindOperationalMonitor = _MissingTerraTorch
-    GeoBWERSen1DataModule = _MissingTerraTorch
+    TailgapSen1DataModule = _MissingTerraTorch
     LabeledTestAsPredictDataModule = _MissingTerraTorch
     LabeledValidationAsPredictDataModule = _MissingTerraTorch
 
 else:  # pragma: no cover - executed in the Colab model runtime
 
-    def _geobwer_worker_init_fn(worker_id: int) -> None:
+    def _tailgap_worker_init_fn(worker_id: int) -> None:
         """Retain Lightning worker seeding and seed Albumentations explicitly."""
 
         from lightning.fabric.utilities.seed import pl_worker_init_function
@@ -299,7 +299,7 @@ else:  # pragma: no cover - executed in the Colab model runtime
         worker_info = torch.utils.data.get_worker_info()
         if worker_info is None:
             raise TerraTorchExportError(
-                "GeoBWER worker initialization ran outside a DataLoader worker."
+                "Tailgap worker initialization ran outside a DataLoader worker."
             )
         worker_seed = int(torch.initial_seed() % (2**32))
         transform = getattr(worker_info.dataset, "transform", None)
@@ -372,7 +372,7 @@ else:  # pragma: no cover - executed in the Colab model runtime
             return batch
 
 
-    class GeoBWERSen1DataModule(GenericMultiModalDataModule):
+    class TailgapSen1DataModule(GenericMultiModalDataModule):
         """TerraTorch datamodule with the frozen Sen1 mean-imputation contract."""
 
         def __init__(
@@ -387,7 +387,7 @@ else:  # pragma: no cover - executed in the Colab model runtime
         ) -> None:
             if kwargs.get("no_data_replace") is not None:
                 raise TerraTorchExportError(
-                    "GeoBWERSen1DataModule requires no_data_replace=None; "
+                    "TailgapSen1DataModule requires no_data_replace=None; "
                     "scalar raw-value replacement would violate the frozen "
                     "per-band mean-imputation contract."
                 )
@@ -396,9 +396,9 @@ else:  # pragma: no cover - executed in the Colab model runtime
                 raise TerraTorchExportError(
                     "prefetch_factor must be positive."
                 )
-            self.geobwer_persistent_workers = bool(persistent_workers)
-            self.geobwer_prefetch_factor = int(prefetch_factor)
-            self.geobwer_loader_seed = int(loader_seed)
+            self.tailgap_persistent_workers = bool(persistent_workers)
+            self.tailgap_prefetch_factor = int(prefetch_factor)
+            self.tailgap_loader_seed = int(loader_seed)
             super().__init__(*args, means=means, stds=stds, **kwargs)
             self.aug = _MeanImputingMultimodalNormalize(means, stds)
             for transform in (
@@ -406,7 +406,7 @@ else:  # pragma: no cover - executed in the Colab model runtime
                 self.val_transform,
                 self.test_transform,
             ):
-                _seed_transform_tree(transform, self.geobwer_loader_seed)
+                _seed_transform_tree(transform, self.tailgap_loader_seed)
 
         def _dataloader_factory(self, split: str):
             """Add loader-only tuning absent from TerraTorch 1.2.10.
@@ -424,7 +424,7 @@ else:  # pragma: no cover - executed in the Colab model runtime
                     "refusing to overwrite unknown worker initialization."
                 )
             generator = torch.Generator()
-            generator.manual_seed(self.geobwer_loader_seed)
+            generator.manual_seed(self.tailgap_loader_seed)
             sampler = getattr(upstream.batch_sampler, "sampler", None)
             if hasattr(sampler, "generator"):
                 sampler.generator = generator
@@ -434,13 +434,13 @@ else:  # pragma: no cover - executed in the Colab model runtime
                 "num_workers": int(upstream.num_workers),
                 "collate_fn": upstream.collate_fn,
                 "pin_memory": bool(upstream.pin_memory),
-                "worker_init_fn": _geobwer_worker_init_fn,
+                "worker_init_fn": _tailgap_worker_init_fn,
                 "generator": generator,
                 "multiprocessing_context": upstream.multiprocessing_context,
                 "timeout": float(upstream.timeout),
                 "pin_memory_device": str(upstream.pin_memory_device),
                 "persistent_workers": bool(
-                    self.geobwer_persistent_workers
+                    self.tailgap_persistent_workers
                     and int(upstream.num_workers) > 0
                 ),
             }
@@ -448,7 +448,7 @@ else:  # pragma: no cover - executed in the Colab model runtime
                 kwargs["in_order"] = bool(upstream.in_order)
             if int(upstream.num_workers) > 0:
                 kwargs["prefetch_factor"] = int(
-                    self.geobwer_prefetch_factor
+                    self.tailgap_prefetch_factor
                 )
             return torch.utils.data.DataLoader(**kwargs)
 
@@ -470,8 +470,8 @@ else:  # pragma: no cover - executed in the Colab model runtime
     class _RuntimeDeviceAuditMixin:
         """Print the actual model/input device once per Lightning stage."""
 
-        def _geobwer_log_runtime(self, stage: str, batch: Mapping[str, Any] | None = None) -> None:
-            logged = getattr(self, "_geobwer_logged_device_stages", set())
+        def _tailgap_log_runtime(self, stage: str, batch: Mapping[str, Any] | None = None) -> None:
+            logged = getattr(self, "_tailgap_logged_device_stages", set())
             if stage in logged:
                 return
             first_parameter = next(iter(self.parameters()), None)
@@ -481,23 +481,23 @@ else:  # pragma: no cover - executed in the Colab model runtime
             if torch.cuda.is_available():
                 cuda_name = torch.cuda.get_device_name(torch.cuda.current_device())
             print(
-                "[geobwer:runtime] "
+                "[tailgap:runtime] "
                 f"stage={stage} cuda_available={torch.cuda.is_available()} gpu={cuda_name or 'none'} "
                 f"parameter_device={parameter_device} input_devices={input_devices or ['not_yet_available']}",
                 flush=True,
             )
             logged = set(logged)
             logged.add(stage)
-            self._geobwer_logged_device_stages = logged
+            self._tailgap_logged_device_stages = logged
 
         def on_fit_start(self) -> None:
             parent = getattr(super(), "on_fit_start", None)
             if callable(parent):
                 parent()
-            self._geobwer_log_runtime("fit")
+            self._tailgap_log_runtime("fit")
 
         def training_step(self, batch: Mapping[str, Any], *args: Any, **kwargs: Any):
-            self._geobwer_log_runtime("train_batch", batch)
+            self._tailgap_log_runtime("train_batch", batch)
             return super().training_step(batch, *args, **kwargs)
 
     class PersistentCheckpointMirror(Callback):
@@ -652,7 +652,7 @@ else:  # pragma: no cover - executed in the Colab model runtime
 
         def _record(self, event: str, **values: Any) -> None:
             payload = {
-                "schema": "geobwer.terramind.operational_event.v1",
+                "schema": "tailgap.terramind.operational_event.v1",
                 "event": event,
                 "sensor_mode": self.sensor_mode,
                 "seed": self.seed,
@@ -800,7 +800,7 @@ else:  # pragma: no cover - executed in the Colab model runtime
                 gpu=self._gpu_snapshot(),
             )
 
-    class LabeledTestAsPredictDataModule(GeoBWERSen1DataModule):
+    class LabeledTestAsPredictDataModule(TailgapSen1DataModule):
         """Expose the labeled, frozen test split to Lightning's predict loop.
 
         TerraTorch's generic predict dataset intentionally drops labels.  That
@@ -818,7 +818,7 @@ else:  # pragma: no cover - executed in the Colab model runtime
             super().setup(stage)
 
 
-    class LabeledValidationAsPredictDataModule(GeoBWERSen1DataModule):
+    class LabeledValidationAsPredictDataModule(TailgapSen1DataModule):
         """Expose the labeled validation split to predict for block calibration."""
 
         def setup(self, stage: str) -> None:
@@ -828,11 +828,11 @@ else:  # pragma: no cover - executed in the Colab model runtime
                 return
             super().setup(stage)
 
-    class GeoBWERClassificationTask(_RuntimeDeviceAuditMixin, ClassificationTask):
+    class TailgapClassificationTask(_RuntimeDeviceAuditMixin, ClassificationTask):
         """TerraTorch classification task whose predict step returns full softmax."""
 
         def predict_step(self, batch: Mapping[str, Any], batch_idx: int, dataloader_idx: int = 0):
-            self._geobwer_log_runtime("predict_batch", batch)
+            self._tailgap_log_runtime("predict_batch", batch)
             x = batch["image"]
             file_names = batch.get("filename")
             rest = {key: batch[key] for key in batch.keys() - {"image", "label", "filename"}}
@@ -846,11 +846,11 @@ else:  # pragma: no cover - executed in the Colab model runtime
             }
 
 
-    class GeoBWERMultiLabelClassificationTask(_RuntimeDeviceAuditMixin, MultiLabelClassificationTask):
+    class TailgapMultiLabelClassificationTask(_RuntimeDeviceAuditMixin, MultiLabelClassificationTask):
         """TerraTorch multilabel task whose predict step returns full sigmoid."""
 
         def predict_step(self, batch: Mapping[str, Any], batch_idx: int, dataloader_idx: int = 0):
-            self._geobwer_log_runtime("predict_batch", batch)
+            self._tailgap_log_runtime("predict_batch", batch)
             x = batch["image"]
             file_names = batch.get("filename")
             rest = {key: batch[key] for key in batch.keys() - {"image", "label", "filename"}}
@@ -864,11 +864,11 @@ else:  # pragma: no cover - executed in the Colab model runtime
             }
 
 
-    class GeoBWERSemanticSegmentationTask(_RuntimeDeviceAuditMixin, SemanticSegmentationTask):
+    class TailgapSemanticSegmentationTask(_RuntimeDeviceAuditMixin, SemanticSegmentationTask):
         """TerraTorch segmentation task whose predict step returns class probabilities."""
 
         def predict_step(self, batch: Mapping[str, Any], batch_idx: int, dataloader_idx: int = 0):
-            self._geobwer_log_runtime("predict_batch", batch)
+            self._tailgap_log_runtime("predict_batch", batch)
             x = batch["image"]
             file_names = batch.get("filename")
             rest = {key: batch[key] for key in batch.keys() - {"image", "mask", "filename"}}
@@ -889,8 +889,8 @@ else:  # pragma: no cover - executed in the Colab model runtime
             }
 
 
-    class GeoBWERProbabilityWriter(BasePredictionWriter):
-        """Streaming, resumable Lightning writer for formal GeoBWER inputs."""
+    class TailgapProbabilityWriter(BasePredictionWriter):
+        """Streaming, resumable Lightning writer for formal Tailgap inputs."""
 
         def __init__(
             self,
@@ -907,7 +907,7 @@ else:  # pragma: no cover - executed in the Colab model runtime
             ),
         ) -> None:
             if write_interval != "batch":
-                raise TerraTorchExportError("GeoBWERProbabilityWriter requires write_interval='batch'.")
+                raise TerraTorchExportError("TailgapProbabilityWriter requires write_interval='batch'.")
             super().__init__(write_interval=write_interval)
             self.output_dir = Path(output_dir)
             self.metadata_keys = tuple(metadata_keys)
@@ -915,7 +915,7 @@ else:  # pragma: no cover - executed in the Colab model runtime
         def on_predict_start(self, trainer: Any, pl_module: Any) -> None:
             self.output_dir.mkdir(parents=True, exist_ok=True)
             manifest = {
-                "schema": "geobwer.terratorch_probability_export.v2",
+                "schema": "tailgap.terratorch_probability_export.v2",
                 "writer": f"{self.__class__.__module__}.{self.__class__.__name__}",
                 "task_class": f"{pl_module.__class__.__module__}.{pl_module.__class__.__name__}",
                 "world_size": int(getattr(trainer, "world_size", 1)),

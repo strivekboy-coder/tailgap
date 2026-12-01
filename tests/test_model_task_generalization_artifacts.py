@@ -44,7 +44,7 @@ def _protocol(*, beta: float = 0.1, deployment_weighting: str = "equal", loss_na
         "group_variable": "country",
         "balance_variable": "class_label",
         "independent_unit_column": "sample_id",
-        "metric_version": "geobwer_fractional_1.1",
+        "metric_version": "tailgap_fractional_1.1",
         "loss_name": loss_name,
         "task_adapter": "multiclass",
         "risk_spec": RiskSpec(name=loss_name, task_adapter="multiclass").to_dict(),
@@ -89,14 +89,14 @@ def _write_cell(
         protocol.pop("risk_spec")
     if omit_field:
         protocol.pop(omit_field, None)
-    geobwer_dir = seed_dir / "geobwer"
-    geobwer_dir.mkdir(parents=True, exist_ok=True)
-    (geobwer_dir / "geobwer_protocol.json").write_text(json.dumps(protocol), encoding="utf-8")
+    tailgap_dir = seed_dir / "tailgap"
+    tailgap_dir.mkdir(parents=True, exist_ok=True)
+    (tailgap_dir / "tailgap_protocol.json").write_text(json.dumps(protocol), encoding="utf-8")
     manifest_protocol = dict(protocol)
     if omit_field:
         manifest_protocol.pop(omit_field, None)
     (formal_dir / "formal_output_manifest.json").write_text(
-        json.dumps({"output_schema": "geobwer.multiclass.v1", "protocol": manifest_protocol}),
+        json.dumps({"output_schema": "tailgap.multiclass.v1", "protocol": manifest_protocol}),
         encoding="utf-8",
     )
     summary = {
@@ -112,7 +112,7 @@ def _write_cell(
     }
     if omit_field:
         summary.pop(omit_field, None)
-    write_csv(geobwer_dir / "geobwer_summary.csv", [summary])
+    write_csv(tailgap_dir / "tailgap_summary.csv", [summary])
     return seed_dir
 
 
@@ -161,14 +161,14 @@ def _write_reben_cell(root: Path, *, modern_signature: bool) -> None:
     }
     if not modern_signature:
         protocol.pop("risk_spec")
-    geobwer_dir = seed_dir / "geobwer"
-    geobwer_dir.mkdir(parents=True, exist_ok=True)
-    (geobwer_dir / "geobwer_protocol.json").write_text(json.dumps(protocol), encoding="utf-8")
+    tailgap_dir = seed_dir / "tailgap"
+    tailgap_dir.mkdir(parents=True, exist_ok=True)
+    (tailgap_dir / "tailgap_protocol.json").write_text(json.dumps(protocol), encoding="utf-8")
     (formal_dir / "formal_output_manifest.json").write_text(
-        json.dumps({"output_schema": "geobwer.multilabel.v1", "protocol": protocol}),
+        json.dumps({"output_schema": "tailgap.multilabel.v1", "protocol": protocol}),
         encoding="utf-8",
     )
-    write_csv(geobwer_dir / "geobwer_summary.csv", [{
+    write_csv(tailgap_dir / "tailgap_summary.csv", [{
         "axis": "country",
         "mean_risk": 0.5,
         "tail_risk": 1.0,
@@ -226,7 +226,7 @@ def test_unverifiable_legacy_contract_hard_fails() -> None:
         summarize_cell(WORK / "legacy", model="legacy", task="fmow")
 
 
-def test_canonical_geobwer_wins_over_uncertainty_extension_summaries() -> None:
+def test_canonical_tailgap_wins_over_uncertainty_extension_summaries() -> None:
     seed_dir = _write_cell(WORK / "canonical", modern_signature=True)
     derived_formal_dir = seed_dir / "uncertainty_extensions" / "selective_low" / "formal_outputs"
     write_csv(derived_formal_dir / "formal_audit_table.csv", [
@@ -241,11 +241,11 @@ def test_canonical_geobwer_wins_over_uncertainty_extension_summaries() -> None:
         class_names=np.asarray(["a", "b"]),
     )
     write_csv(
-        seed_dir / "uncertainty_extensions" / "selective_low" / "geobwer" / "geobwer_summary.csv",
+        seed_dir / "uncertainty_extensions" / "selective_low" / "tailgap" / "tailgap_summary.csv",
         [{"axis": "country", "mean_risk": 0.8, "tail_risk": 0.9, "bwer": 0.1}],
     )
     write_csv(
-        seed_dir / "uncertainty_extensions" / "conformal_risk_control" / "geobwer" / "geobwer_summary.csv",
+        seed_dir / "uncertainty_extensions" / "conformal_risk_control" / "tailgap" / "tailgap_summary.csv",
         [{"axis": "country", "mean_risk": 0.9, "tail_risk": 1.0, "bwer": 0.1}],
     )
 
@@ -254,5 +254,5 @@ def test_canonical_geobwer_wins_over_uncertainty_extension_summaries() -> None:
     assert len(rows) == 1
     assert np.isclose(rows[0]["primary_risk"], 0.5)
     assert rows[0]["M"] == 0.5
-    assert Path(rows[0]["geobwer_summary"]) == (seed_dir / "geobwer" / "geobwer_summary.csv").resolve()
+    assert Path(rows[0]["tailgap_summary"]) == (seed_dir / "tailgap" / "tailgap_summary.csv").resolve()
     assert Path(rows[0]["audit_table"]) == (seed_dir / "formal_outputs" / "formal_audit_table.csv").resolve()

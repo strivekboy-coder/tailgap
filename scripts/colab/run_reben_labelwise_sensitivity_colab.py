@@ -26,7 +26,7 @@ def _run_ids(path: Path) -> set[str]:
     with path.open("r", encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream)
         fields = set(reader.fieldnames or ())
-        if not {"run_id", "geobwer"}.issubset(fields):
+        if not {"run_id", "tailgap"}.issubset(fields):
             return set()
         return {str(row.get("run_id", "")) for row in reader if row.get("run_id")}
 
@@ -83,7 +83,7 @@ def main() -> None:
     parser.add_argument("--unified-metrics", type=Path)
     parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
-    search_root = args.drive_root / "outputs" / "geobwer_final_v3"
+    search_root = args.drive_root / "outputs" / "tailgap_final_v3"
     probability_dir = args.probability_dir
     unified_metrics = args.unified_metrics
     if probability_dir is None or unified_metrics is None:
@@ -91,7 +91,7 @@ def main() -> None:
         probability_dir = probability_dir or discovered_probability
         unified_metrics = unified_metrics or discovered_metrics
     output_dir = args.output_dir or (
-        search_root / "geobwer_evidence_rebuild_v060" / "reben_labelwise_sensitivity_v13"
+        search_root / "tailgap_evidence_rebuild_v060" / "reben_labelwise_sensitivity_v13"
     )
     paths = run_reben_labelwise_sensitivity(
         probability_dir=probability_dir,

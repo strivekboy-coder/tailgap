@@ -38,8 +38,8 @@ def _nearest_protocol(table: Path, root: Path) -> BWERProtocol:
     current = table.parent
     while current == root or root in current.parents:
         candidates = (
-            current / "geobwer_protocol.json",
-            current / "geobwer_raw" / "geobwer_protocol.json",
+            current / "tailgap_protocol.json",
+            current / "tailgap_raw" / "tailgap_protocol.json",
         )
         for candidate in candidates:
             if candidate.exists():
@@ -112,13 +112,13 @@ def main() -> int:
         completed.append(str(destination))
     if args.inventory_only:
         print(json.dumps(inventory, indent=2))
-        print("GEOBWER_V12_FROZEN_INVENTORY=PASS")
+        print("TAILGAP_V12_FROZEN_INVENTORY=PASS")
         return 0
     output_root.mkdir(parents=True, exist_ok=True)
     (output_root / "batch_manifest.json").write_text(
         json.dumps(
             {
-                "schema": "geobwer.frozen_reaudit_batch.v1",
+                "schema": "tailgap.frozen_reaudit_batch.v1",
                 "task": args.task,
                 "source_root": str(source_root),
                 "completed": completed,
@@ -128,7 +128,7 @@ def main() -> int:
         ),
         encoding="utf-8",
     )
-    print(f"GEOBWER_V12_FROZEN_REAUDIT={args.task}:PASS")
+    print(f"TAILGAP_V12_FROZEN_REAUDIT={args.task}:PASS")
     print(f"OUTPUT_ROOT={output_root}")
     return 0
 

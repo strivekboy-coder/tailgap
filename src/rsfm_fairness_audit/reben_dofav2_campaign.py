@@ -24,7 +24,7 @@ class RebenDOFAv2Config:
     embedding_cache_root: Path | None = None
     persistent_embedding_cache_root: Path | None = None
     metadata_snow_cloud_parquet: Path | None = None
-    geobwer_protocol: Path = Path("configs/geobwer/reben.yaml")
+    tailgap_protocol: Path = Path("configs/tailgap/reben.yaml")
     device: str = "auto"
     batch_size: int = 32
     embedding_chunk_size: int = 4096
@@ -67,7 +67,7 @@ def run_reben_dofav2_campaign(config: RebenDOFAv2Config) -> dict[str, Path]:
         config,
         adapter=adapter,
         model_name=f"dofav2_vit_base_s2_seed_{config.seed}",
-        campaign_schema="geobwer.reben.dofav2_campaign.v1",
+        campaign_schema="tailgap.reben.dofav2_campaign.v1",
         adaptation_protocol="frozen_dofav2_encoder_train_only_linear_multilabel_probe",
     )
 

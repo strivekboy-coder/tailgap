@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from rsfm_fairness_audit.geobwer_uncertainty import (
+from rsfm_fairness_audit.tailgap_uncertainty import (
     apply_selective_threshold,
     conformal_quantile,
     crc_audit_rows,

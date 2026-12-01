@@ -24,7 +24,7 @@ MODES = ("S1", "S2", "S1+S2")
 SEEDS = (42, 73, 101)
 MODE_CHANNELS = {"S1": 2, "S2": 13, "S1+S2": 15}
 SPLIT_COUNTS = {"validation": 89, "test": 90, "bolivia_holdout": 15}
-AMP_SCHEMA = "geobwer.sen1floods11.amp_overflow.v1"
+AMP_SCHEMA = "tailgap.sen1floods11.amp_overflow.v1"
 IMPUTATION_POLICY = "official_train_band_mean_normalized_zero"
 
 
@@ -174,7 +174,7 @@ def _resolve_carry_forward(
         _fail(f"Carry-forward manifest SHA mismatch: {path}")
     payload = _read_json(path)
     if (
-        payload.get("schema") != "geobwer.sen1floods11.amp_carry_forward.v1"
+        payload.get("schema") != "tailgap.sen1floods11.amp_carry_forward.v1"
         or payload.get("status") != "validated"
         or payload.get("source_version") != SOURCE_VERSION
         or payload.get("source_commit") != SOURCE_COMMIT
@@ -249,7 +249,7 @@ def _audit_export(
     expected_role = "standard_test" if split == "test" else split
     if (
         binding.get("schema")
-        != "geobwer.sen1floods11.input_quality_binding.v1"
+        != "tailgap.sen1floods11.input_quality_binding.v1"
         or binding.get("split") != split
         or binding.get("split_role") != expected_role
         or binding.get("sensor_mode") != mode
@@ -260,7 +260,7 @@ def _audit_export(
     binding_sha = file_sha256(binding_path)
     if (
         support.get("schema")
-        != "geobwer.sen1floods11.probability_support.v1"
+        != "tailgap.sen1floods11.probability_support.v1"
         or support.get("split") != split
         or support.get("sensor_mode") != mode
         or support.get("input_quality_binding_sha256") != binding_sha
@@ -371,7 +371,7 @@ def _audit_normalization(
     if (
         file_sha256(path) != expected_sha
         or payload.get("schema")
-        != "geobwer.sen1floods11.train_normalization.v4"
+        != "tailgap.sen1floods11.train_normalization.v4"
         or payload.get("sensor_mode") != mode
         or payload.get("selection_split") != "official_train"
         or payload.get("test_rows_used") is not False
@@ -395,7 +395,7 @@ def _audit_quality(
     payload = _read_json(path)
     if (
         file_sha256(path) != expected_sha
-        or payload.get("schema") != "geobwer.sen1floods11.input_quality.v2"
+        or payload.get("schema") != "tailgap.sen1floods11.input_quality.v2"
         or payload.get("sensor_mode") != mode
         or payload.get("imputation_policy") != IMPUTATION_POLICY
         or payload.get("normalization_sha256") != normalization_sha
@@ -418,7 +418,7 @@ def _audit_amp(
     if carry_forward_entry is not None:
         if (
             manifest.get("schema")
-            != "geobwer.sen1floods11.supervised_resnet34_unet.v5"
+            != "tailgap.sen1floods11.supervised_resnet34_unet.v5"
             or manifest.get("package_version") != SOURCE_VERSION
             or manifest.get("code_commit") != SOURCE_COMMIT
             or int(manifest.get("amp_overflow_count", 0)) != 0
@@ -511,7 +511,7 @@ def _audit_engine(
         for seed in expectation.seeds
     }
     if (
-        campaign.get("schema") != "geobwer.sen1floods11.supervised_panel.v6"
+        campaign.get("schema") != "tailgap.sen1floods11.supervised_panel.v6"
         or campaign.get("package_version") != expectation.version
         or campaign.get("code_commit") != expectation.commit
         or campaign.get("formal_evidence") is not True
@@ -587,9 +587,9 @@ def _audit_engine(
             checkpoint = run_dir / "best_resnet34_unet.pt"
             manifest = _read_json(manifest_path)
             expected_schema = (
-                "geobwer.sen1floods11.supervised_resnet34_unet.v5"
+                "tailgap.sen1floods11.supervised_resnet34_unet.v5"
                 if is_carried
-                else "geobwer.sen1floods11.supervised_resnet34_unet.v6"
+                else "tailgap.sen1floods11.supervised_resnet34_unet.v6"
             )
             expected_version = SOURCE_VERSION if is_carried else expectation.version
             expected_commit = SOURCE_COMMIT if is_carried else expectation.commit
@@ -741,8 +741,8 @@ def _audit_engine(
         required = {
             "extended_panel": "scripts/colab/finalize_sen1_extended_panel_colab.py",
             "terramind": "scripts/colab/run_terramind_sen1floods11_final_colab.py",
-            "prithvi": "scripts/colab/run_prithvi_sen1_geobwer_migration_colab.py",
-            "protocol": "configs/geobwer/sen1floods11.yaml",
+            "prithvi": "scripts/colab/run_prithvi_sen1_tailgap_migration_colab.py",
+            "protocol": "configs/tailgap/sen1floods11.yaml",
         }
         downstream["entrypoints"] = {
             key: {"path": relative, "exists": (repo / relative).is_file()}
@@ -752,7 +752,7 @@ def _audit_engine(
             _fail("One or more downstream Sen1 formal entrypoints are missing.")
 
     return {
-        "schema": "geobwer.sen1floods11.unet_artifact_audit.v1",
+        "schema": "tailgap.sen1floods11.unet_artifact_audit.v1",
         "status": "pass",
         "target": {
             "package_version": expectation.version,

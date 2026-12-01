@@ -83,11 +83,11 @@ def _validate_gate(
         not _path_suffix_matches(binding.get("path"), gate_path, root)
         or binding.get("sha256") != file_sha256(gate_path)
         or binding.get("schema")
-        != "geobwer.sen1floods11.prithvi_prepared_mask_gate.v1"
+        != "tailgap.sen1floods11.prithvi_prepared_mask_gate.v1"
         or binding.get("status") != "pass"
         or binding.get("model_loaded_by_gate") is not False
         or gate.get("schema")
-        != "geobwer.sen1floods11.prithvi_prepared_mask_gate.v1"
+        != "tailgap.sen1floods11.prithvi_prepared_mask_gate.v1"
         or gate.get("status") != "pass"
         or gate.get("model_loaded_by_gate") is not False
         or gate.get("blocking_errors") != []
@@ -151,7 +151,7 @@ def _validate_manifest(
     manifest = _json(manifest_path)
     if (
         manifest.get("schema")
-        != "geobwer.sen1floods11.prithvi_tl_probability_migration.v3"
+        != "tailgap.sen1floods11.prithvi_tl_probability_migration.v3"
         or manifest.get("formal_evidence") is not True
         or manifest.get("split_protocol")
         != "official_252_89_90_plus_15_bolivia_holdout"
@@ -286,7 +286,7 @@ def _audit_engine(root: Path, *, expectation: _Expectation) -> dict[str, Any]:
         report.pop("writer_sample_ids", None)
         report.pop("canonical_sample_ids", None)
     return {
-        "schema": "geobwer.sen1floods11.prithvi_v0432_artifact_audit.v1",
+        "schema": "tailgap.sen1floods11.prithvi_v0432_artifact_audit.v1",
         "status": "pass",
         "formal_evidence": True,
         "audit_mode": "external_read_only_no_inference",

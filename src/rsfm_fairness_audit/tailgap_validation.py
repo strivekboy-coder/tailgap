@@ -8,9 +8,9 @@ from typing import Any, Sequence
 
 import numpy as np
 
-from rsfm_fairness_audit.bwer_core import compute_geobwer, legacy_whole_slice_bwer
+from rsfm_fairness_audit.bwer_core import compute_tailgap, legacy_whole_slice_bwer
 from rsfm_fairness_audit.bwer_inference import (
-    certify_geobwer_from_band,
+    certify_tailgap_from_band,
     honest_confirmed_bwer,
     paired_bwer_comparison,
     simultaneous_group_risk_band,
@@ -30,7 +30,7 @@ class ValidationGate:
 
 
 @dataclass(frozen=True)
-class GeoBWERValidationResult:
+class TailgapValidationResult:
     validity: Validity
     property_checks: tuple[ValidationGate, ...]
     simulation_checks: tuple[ValidationGate, ...]
@@ -52,28 +52,28 @@ def _property_checks(seed: int) -> tuple[ValidationGate, ...]:
     groups = len(mapping)
     embedding_error = max(
         abs(
-            compute_geobwer(mapping, beta=tail_count / groups).bwer
+            compute_tailgap(mapping, beta=tail_count / groups).bwer
             - legacy_whole_slice_bwer(mapping, beta=tail_count / groups)
         )
         for tail_count in range(1, groups + 1)
     )
     beta_grid = np.linspace(0.001, 1.0, 1000)
-    profile = np.asarray([compute_geobwer(mapping, beta=float(beta)).bwer for beta in beta_grid])
+    profile = np.asarray([compute_tailgap(mapping, beta=float(beta)).bwer for beta in beta_grid])
     beta_limit_error = abs(
-        compute_geobwer(mapping, beta=1e-10).bwer
+        compute_tailgap(mapping, beta=1e-10).bwer
         - (float(np.max(risks)) - float(np.mean(risks)))
     )
-    endpoint_error = abs(compute_geobwer(mapping, beta=1.0).bwer)
+    endpoint_error = abs(compute_tailgap(mapping, beta=1.0).bwer)
     monotonicity_violation = max(0.0, float(np.max(np.diff(profile))))
     translated = {group: risk + 0.025 for group, risk in mapping.items()}
-    translation_error = abs(compute_geobwer(translated, beta=0.10).bwer - compute_geobwer(mapping, beta=0.10).bwer)
+    translation_error = abs(compute_tailgap(translated, beta=0.10).bwer - compute_tailgap(mapping, beta=0.10).bwer)
     scaled = {group: 0.5 * risk for group, risk in mapping.items()}
-    homogeneity_error = abs(compute_geobwer(scaled, beta=0.10).bwer - 0.5 * compute_geobwer(mapping, beta=0.10).bwer)
+    homogeneity_error = abs(compute_tailgap(scaled, beta=0.10).bwer - 0.5 * compute_tailgap(mapping, beta=0.10).bwer)
     original = {"a": 0.10, "b": 0.30, "c": 0.80}
     cloned = {"a": 0.10, "b": 0.30, "c1": 0.80, "c2": 0.80}
     clone_error = abs(
-        compute_geobwer(original, beta=0.20, deployment_weights={"a": 0.2, "b": 0.3, "c": 0.5}).bwer
-        - compute_geobwer(
+        compute_tailgap(original, beta=0.20, deployment_weights={"a": 0.2, "b": 0.3, "c": 0.5}).bwer
+        - compute_tailgap(
             cloned,
             beta=0.20,
             deployment_weights={"a": 0.2, "b": 0.3, "c1": 0.2, "c2": 0.3},
@@ -81,7 +81,7 @@ def _property_checks(seed: int) -> tuple[ValidationGate, ...]:
     )
     tied_a = {"a": 0.9, "b": 0.9, "c": 0.9, "d": 0.2, "e": 0.1}
     tied_b = {"c": 0.9, "a": 0.9, "b": 0.9, "e": 0.1, "d": 0.2}
-    tie_error = abs(compute_geobwer(tied_a, beta=0.40).bwer - compute_geobwer(tied_b, beta=0.40).bwer)
+    tie_error = abs(compute_tailgap(tied_a, beta=0.40).bwer - compute_tailgap(tied_b, beta=0.40).bwer)
     fine_weights_array = rng.dirichlet(np.ones(12))
     fine_risks_array = rng.uniform(0.05, 0.95, size=12)
     fine_risks = {f"f{index}": float(value) for index, value in enumerate(fine_risks_array)}
@@ -102,8 +102,8 @@ def _property_checks(seed: int) -> tuple[ValidationGate, ...]:
     refinement_violation = max(
         0.0,
         max(
-            compute_geobwer(coarse_risks, beta=beta, deployment_weights=coarse_weights).bwer
-            - compute_geobwer(fine_risks, beta=beta, deployment_weights=fine_weights).bwer
+            compute_tailgap(coarse_risks, beta=beta, deployment_weights=coarse_weights).bwer
+            - compute_tailgap(fine_risks, beta=beta, deployment_weights=fine_weights).bwer
             for beta in (0.05, 0.10, 0.20, 0.50, 1.0)
         ),
     )
@@ -113,7 +113,7 @@ def _property_checks(seed: int) -> tuple[ValidationGate, ...]:
         ("beta_one_endpoint", endpoint_error, "error <= 1e-12", endpoint_error <= 1e-12, "The full deployment mass has zero excess over itself."),
         ("beta_profile_monotonicity", monotonicity_violation, "violation <= 1e-12", monotonicity_violation <= 1e-12, "Increasing tail mass cannot increase upper-tail excess risk."),
         ("translation_invariance", translation_error, "error <= 1e-12", translation_error <= 1e-12, "A common risk offset does not create disparity."),
-        ("positive_homogeneity", homogeneity_error, "error <= 1e-12", homogeneity_error <= 1e-12, "Rescaling the loss rescales GeoBWER."),
+        ("positive_homogeneity", homogeneity_error, "error <= 1e-12", homogeneity_error <= 1e-12, "Rescaling the loss rescales Tailgap."),
         ("measure_preserving_clone_invariance", clone_error, "error <= 1e-12", clone_error <= 1e-12, "Splitting a group without changing deployment mass does not change the metric."),
         ("measure_preserving_refinement_monotonicity", refinement_violation, "violation <= 1e-12", refinement_violation <= 1e-12, "Refining a partition while preserving parent audit mass cannot reduce upper-tail excess risk."),
         ("tie_permutation_invariance", tie_error, "error <= 1e-12", tie_error <= 1e-12, "Tail-boundary label ordering does not change the metric value."),
@@ -182,13 +182,13 @@ def _simulation_checks(
     null_plugin: list[float] = []
     interval_width_ratios: list[float] = []
     sharpened_never_wider: list[bool] = []
-    null_bwer = compute_geobwer({f"g{i}": value for i, value in enumerate(null_truth)}, beta=beta).bwer
-    alternative_bwer = compute_geobwer(
+    null_bwer = compute_tailgap({f"g{i}": value for i, value in enumerate(null_truth)}, beta=beta).bwer
+    alternative_bwer = compute_tailgap(
         {f"g{i}": value for i, value in enumerate(alternative_truth)}, beta=beta
     ).bwer
     model_b_truth = alternative_truth.copy()
     model_b_truth[0] = 0.32
-    paired_truth = alternative_bwer - compute_geobwer(
+    paired_truth = alternative_bwer - compute_tailgap(
         {f"g{i}": value for i, value in enumerate(model_b_truth)}, beta=beta
     ).bwer
     for repetition in range(repetitions):
@@ -212,7 +212,7 @@ def _simulation_checks(
         counts["null_group_band_coverage"] += int(
             all(null_lower[f"g{i}"] <= null_truth[i] <= null_upper[f"g{i}"] for i in range(group_count))
         )
-        null_certificate = certify_geobwer_from_band(null_band, beta=beta)
+        null_certificate = certify_tailgap_from_band(null_band, beta=beta)
         interval_width_ratios.append(
             null_certificate.radius / null_certificate.weighted_sum_radius
             if null_certificate.weighted_sum_radius > 0.0
@@ -241,7 +241,7 @@ def _simulation_checks(
             n_bootstrap=n_bootstrap,
             seed=seed + 10_000 + repetition,
         )
-        alternative_certificate = certify_geobwer_from_band(alternative_band, beta=beta)
+        alternative_certificate = certify_tailgap_from_band(alternative_band, beta=beta)
         interval_width_ratios.append(
             alternative_certificate.radius / alternative_certificate.weighted_sum_radius
             if alternative_certificate.weighted_sum_radius > 0.0
@@ -323,12 +323,12 @@ def _simulation_checks(
     never_wider_rate = float(np.mean(sharpened_never_wider))
     specifications = (
         ("null_group_band_coverage", rates["null_group_band_coverage"], f">= {confidence_level - 0.05:.2f}", rates["null_group_band_coverage"] >= confidence_level - 0.05, "Familywise coverage of all fixed group risks under the null."),
-        ("null_bwer_interval_coverage", rates["null_bwer_interval_coverage"], f">= {confidence_level - 0.05:.2f}", rates["null_bwer_interval_coverage"] >= confidence_level - 0.05, "Coverage after propagating the simultaneous group-risk band through GeoBWER."),
+        ("null_bwer_interval_coverage", rates["null_bwer_interval_coverage"], f">= {confidence_level - 0.05:.2f}", rates["null_bwer_interval_coverage"] >= confidence_level - 0.05, "Coverage after propagating the simultaneous group-risk band through Tailgap."),
         ("null_certificate_false_positive_rate", rates["null_false_positive"], f"<= {alpha + 0.05:.2f}", rates["null_false_positive"] <= alpha + 0.05, "False positive rate for a positive certified disparity under equal true risks."),
-        ("alternative_bwer_interval_coverage", rates["alternative_bwer_interval_coverage"], f">= {confidence_level - 0.05:.2f}", rates["alternative_bwer_interval_coverage"] >= confidence_level - 0.05, "GeoBWER interval coverage under a pre-specified tail alternative."),
+        ("alternative_bwer_interval_coverage", rates["alternative_bwer_interval_coverage"], f">= {confidence_level - 0.05:.2f}", rates["alternative_bwer_interval_coverage"] >= confidence_level - 0.05, "Tailgap interval coverage under a pre-specified tail alternative."),
         ("alternative_positive_certificate_power", rates["alternative_positive_certificate"], ">= 0.80", rates["alternative_positive_certificate"] >= 0.80, "Power to certify a bounded 0.12 tail-risk elevation in the reference panel."),
         ("support_imbalance_group_band_coverage", rates["imbalanced_group_band_coverage"], f">= {confidence_level - 0.05:.2f}", rates["imbalanced_group_band_coverage"] >= confidence_level - 0.05, "Familywise risk-band coverage when group sample counts differ five-fold."),
-        ("paired_common_support_delta_coverage", rates["paired_delta_interval_coverage"], f">= {confidence_level - 0.05:.2f}", rates["paired_delta_interval_coverage"] >= confidence_level - 0.05, "Coverage of the conservative paired common-support GeoBWER difference interval."),
+        ("paired_common_support_delta_coverage", rates["paired_delta_interval_coverage"], f">= {confidence_level - 0.05:.2f}", rates["paired_delta_interval_coverage"] >= confidence_level - 0.05, "Coverage of the conservative paired common-support Tailgap difference interval."),
         ("honest_tail_confirmation_power", rates["honest_confirmation_positive"], ">= 0.80", rates["honest_confirmation_positive"] >= 0.80, "Both discovery-to-confirmation directions preserve a positive tail contrast."),
         ("null_plugin_selection_bias_visible", mean_null_plugin, "> 0", mean_null_plugin > 0.0, "The plug-in score exposes the expected winner's-curse bias; certification, not concealment, controls it."),
         ("sharpened_lipschitz_never_wider", never_wider_rate, "= 1.00", never_wider_rate == 1.0, "The minimum of the weighted and total-variation envelopes is never wider than the previous valid radius."),
@@ -340,13 +340,13 @@ def _simulation_checks(
     )
 
 
-def validate_geobwer_design(
+def validate_tailgap_design(
     *,
     repetitions: int = 200,
     n_bootstrap: int = 500,
     seed: int = 20260722,
     confidence_level: float = 0.95,
-) -> GeoBWERValidationResult:
+) -> TailgapValidationResult:
     properties = _property_checks(seed)
     simulations = _simulation_checks(
         repetitions=repetitions,
@@ -355,7 +355,7 @@ def validate_geobwer_design(
         confidence_level=confidence_level,
     )
     validity = Validity.VALID if all(check.passes for check in (*properties, *simulations)) else Validity.INVALID_PROTOCOL
-    return GeoBWERValidationResult(
+    return TailgapValidationResult(
         validity=validity,
         property_checks=properties,
         simulation_checks=simulations,
@@ -365,16 +365,16 @@ def validate_geobwer_design(
     )
 
 
-def write_validation_report(result: GeoBWERValidationResult, output_dir: str | Path) -> dict[str, Path]:
+def write_validation_report(result: TailgapValidationResult, output_dir: str | Path) -> dict[str, Path]:
     output = ensure_dir(output_dir)
     checks = (*result.property_checks, *result.simulation_checks)
-    csv_path = output / "geobwer_validation_gates.csv"
+    csv_path = output / "tailgap_validation_gates.csv"
     write_csv(csv_path, checks)
-    json_path = output / "geobwer_validation_summary.json"
+    json_path = output / "tailgap_validation_summary.json"
     json_path.write_text(
         json.dumps(
             {
-                "schema": "geobwer.validation.v1",
+                "schema": "tailgap.validation.v1",
                 "validity": result.validity.value,
                 "passes": result.passes,
                 "simulation_repetitions": result.simulation_repetitions,
@@ -387,9 +387,9 @@ def write_validation_report(result: GeoBWERValidationResult, output_dir: str | P
         ),
         encoding="utf-8",
     )
-    report_path = output / "geobwer_validation_report.md"
+    report_path = output / "tailgap_validation_report.md"
     lines = [
-        "# GeoBWER production validation gate",
+        "# Tailgap production validation gate",
         "",
         f"- Overall validity: `{result.validity.value}`",
         f"- All gates passed: `{str(result.passes).lower()}`",
@@ -421,7 +421,7 @@ def run_validation_gate(
     n_bootstrap: int = 500,
     seed: int = 20260722,
 ) -> dict[str, Path]:
-    result = validate_geobwer_design(
+    result = validate_tailgap_design(
         repetitions=repetitions,
         n_bootstrap=n_bootstrap,
         seed=seed,
@@ -431,14 +431,14 @@ def run_validation_gate(
         failed = ", ".join(
             check.name for check in (*result.property_checks, *result.simulation_checks) if not check.passes
         )
-        raise RuntimeError(f"GeoBWER production validation failed: {failed}")
+        raise RuntimeError(f"Tailgap production validation failed: {failed}")
     return artifacts
 
 
 __all__ = [
-    "GeoBWERValidationResult",
+    "TailgapValidationResult",
     "ValidationGate",
     "run_validation_gate",
-    "validate_geobwer_design",
+    "validate_tailgap_design",
     "write_validation_report",
 ]

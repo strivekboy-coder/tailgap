@@ -249,7 +249,7 @@ def gate_prithvi_prepared_masks(
             "Prepared mask assets do not form the frozen 446-chip, 11-event universe."
         )
     return {
-        "schema": "geobwer.sen1floods11.prithvi_prepared_mask_gate.v1",
+        "schema": "tailgap.sen1floods11.prithvi_prepared_mask_gate.v1",
         "status": "pass",
         "mask_contract": {
             "shape": list(EXPECTED_MASK_SHAPE),

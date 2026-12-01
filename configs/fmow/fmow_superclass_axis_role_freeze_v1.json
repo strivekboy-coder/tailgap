@@ -1,10 +1,10 @@
 {
-  "schema": "geobwer.fmow.superclass_axis_role_freeze.v1",
+  "schema": "tailgap.fmow.superclass_axis_role_freeze.v1",
   "freeze_id": "fmow_superclass_axis_role_freeze_v1",
   "freeze_date": "2026-07-25",
   "status": "frozen_before_resnet50_superclass_results",
   "scope": "fMoW-Sentinel clean 30k metadata, test split, macro-functional superclass extension",
-  "decision_principle": "Axis roles are assigned from metadata-only support feasibility. No superclass-specific model predictions, losses, GeoBWER values, confidence intervals, or model-comparison outcomes are used.",
+  "decision_principle": "Axis roles are assigned from metadata-only support feasibility. No superclass-specific model predictions, losses, Tailgap values, confidence intervals, or model-comparison outcomes are used.",
   "timing_disclosure": {
     "frozen_before_resnet50_comparison_results": true,
     "frozen_before_any_superclass_specific_performance_analysis": true,

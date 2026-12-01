@@ -53,7 +53,7 @@ def _export(
         json.dumps(
             {
                 "schema": (
-                    "geobwer.sen1floods11."
+                    "tailgap.sen1floods11."
                     "terramind_prediction_protocol.v1"
                 ),
                 "expected_row_count": count,
@@ -132,7 +132,7 @@ def _fixture(tmp_path: Path) -> dict[str, Path]:
                             "schema": "descriptive.v1",
                             "status": "descriptive_only",
                             "formal_evidence": False,
-                            "inferential_geobwer_run": False,
+                            "inferential_tailgap_run": False,
                             "bootstrap_run": False,
                         }
                     ),
@@ -146,7 +146,7 @@ def _fixture(tmp_path: Path) -> dict[str, Path]:
                         "schema": "descriptive.panel.v1",
                         "status": "descriptive_only",
                         "formal_evidence": False,
-                        "inferential_geobwer_run": False,
+                        "inferential_tailgap_run": False,
                         "bootstrap_run": False,
                         "model_panel_inference_run": False,
                     }
@@ -197,7 +197,7 @@ def _fixture(tmp_path: Path) -> dict[str, Path]:
     cells = [25.0, 50.0]
     calibration = {
         "schema": (
-            "geobwer.sen1floods11."
+            "tailgap.sen1floods11."
             "common_spatial_block_calibration_failure.v1"
         ),
         "status": "calibration_invalid",
@@ -241,7 +241,7 @@ def _fixture(tmp_path: Path) -> dict[str, Path]:
     )
     completion = {
         "schema": (
-            "geobwer.sen1floods11."
+            "tailgap.sen1floods11."
             "terramind_descriptive_only_panel.v1"
         ),
         "status": "descriptive_only_complete",
@@ -254,7 +254,7 @@ def _fixture(tmp_path: Path) -> dict[str, Path]:
         "run_count": 9,
         "runs": runs,
         "inference_disabled": {
-            "scale_dependent_geobwer": True,
+            "scale_dependent_tailgap": True,
             "bootstrap_significance": True,
             "model_panel": True,
         },

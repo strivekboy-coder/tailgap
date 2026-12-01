@@ -35,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         help="Pinned official TerraMind_v1_base.pt; its SHA-256 is verified before inference.",
     )
-    parser.add_argument("--protocol", type=Path, default=PROJECT_ROOT / "configs/geobwer/reben.yaml")
+    parser.add_argument("--protocol", type=Path, default=PROJECT_ROOT / "configs/tailgap/reben.yaml")
     parser.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto")
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--embedding-chunk-size", type=int, default=4096)
@@ -67,7 +67,7 @@ def main() -> None:
             persistent_output_dir=args.persistent_output_dir,
             sensor_mode=args.sensor_mode,
             terramind_checkpoint_path=args.checkpoint,
-            geobwer_protocol=args.protocol,
+            tailgap_protocol=args.protocol,
             device=args.device,
             batch_size=args.batch_size,
             embedding_chunk_size=args.embedding_chunk_size,

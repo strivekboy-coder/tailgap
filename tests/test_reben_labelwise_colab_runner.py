@@ -21,9 +21,9 @@ def test_discovers_one_exact_27_run_panel_and_matching_metrics() -> None:
                 (bundles / f"{run_id}.npz").write_bytes(b"fixture")
     metrics = root / "unified_27run_metrics.csv"
     with metrics.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=["run_id", "geobwer"])
+        writer = csv.DictWriter(stream, fieldnames=["run_id", "tailgap"])
         writer.writeheader()
-        writer.writerows({"run_id": run_id, "geobwer": 0.1} for run_id in run_ids)
+        writer.writerows({"run_id": run_id, "tailgap": 0.1} for run_id in run_ids)
     probability_dir, unified_metrics = discover_inputs(root)
     assert probability_dir == bundles
     assert unified_metrics == metrics

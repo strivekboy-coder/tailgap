@@ -505,7 +505,7 @@ def test_diagnostic_normalization_uses_all_252_official_train_prefixes_for_all_m
         normalization_calls.append((mode, prefixes))
         channels = MODE_CHANNELS[mode]
         return {
-            "schema": "geobwer.sen1floods11.train_normalization.v4",
+            "schema": "tailgap.sen1floods11.train_normalization.v4",
             "sensor_mode": mode,
             "selection_split": "official_train",
             "test_rows_used": False,
@@ -540,7 +540,7 @@ def test_diagnostic_normalization_uses_all_252_official_train_prefixes_for_all_m
         normalization_sha256,
     ):
         return {
-            "schema": "geobwer.sen1floods11.input_quality.v2",
+            "schema": "tailgap.sen1floods11.input_quality.v2",
             "sensor_mode": mode,
             "imputation_policy": IMPUTATION_POLICY,
             "normalization_sha256": normalization_sha256,
@@ -638,7 +638,7 @@ def test_diagnostic_normalization_uses_all_252_official_train_prefixes_for_all_m
         contract["normalization_sample_count"] == 252
         for contract in manifest["normalization_contracts"].values()
     )
-    assert manifest["schema"] == "geobwer.sen1floods11.supervised_panel.v6"
+    assert manifest["schema"] == "tailgap.sen1floods11.supervised_panel.v6"
     assert all(
         contract["imputation_policy"] == IMPUTATION_POLICY
         for contract in manifest["input_quality_contracts"].values()

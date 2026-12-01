@@ -131,7 +131,7 @@ def test_segmentation_predict_ast_never_calls_select_classes_and_keeps_tiled_raw
         node
         for node in ast.walk(tree)
         if isinstance(node, ast.ClassDef)
-        and node.name == "GeoBWERSemanticSegmentationTask"
+        and node.name == "TailgapSemanticSegmentationTask"
     )
     predict = next(
         node
@@ -159,11 +159,11 @@ def test_classification_and_multilabel_probability_paths_remain_unchanged():
         / "rsfm_fairness_audit"
         / "terratorch_exports.py"
     ).read_text(encoding="utf-8")
-    classification = source.split("class GeoBWERClassificationTask", 1)[1].split(
-        "class GeoBWERMultiLabelClassificationTask", 1
+    classification = source.split("class TailgapClassificationTask", 1)[1].split(
+        "class TailgapMultiLabelClassificationTask", 1
     )[0]
-    multilabel = source.split("class GeoBWERMultiLabelClassificationTask", 1)[1].split(
-        "class GeoBWERSemanticSegmentationTask", 1
+    multilabel = source.split("class TailgapMultiLabelClassificationTask", 1)[1].split(
+        "class TailgapSemanticSegmentationTask", 1
     )[0]
     assert "torch.softmax(logits, dim=1)" in classification
     assert "torch.sigmoid(logits)" in multilabel

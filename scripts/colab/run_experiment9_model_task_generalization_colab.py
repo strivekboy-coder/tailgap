@@ -99,7 +99,7 @@ def main() -> None:
             panel_runs[str(seed)] = {name: str(path) for name, path in artifacts.items()}
             _release()
         panel = args.output_dir / "experiment9_dofav2_reben_panel_manifest.json"
-        payload = {"schema": "geobwer.experiment9.dofav2_reben_panel.v1",
+        payload = {"schema": "tailgap.experiment9.dofav2_reben_panel.v1",
                    "status": "diagnostic" if args.diagnostic_max_samples is not None else "complete",
                    "formal_evidence": args.diagnostic_max_samples is None,
                    "seeds": list(args.seeds), "shared_embedding_cache": str(shared), "runs": panel_runs}

@@ -120,7 +120,7 @@ def main() -> None:
     bins.to_csv(args.output_dir / "alphaearth_risk_by_boundary_distance.csv", index=False)
     plot_result(bins, summary[0], args.output_dir)
     write_json(args.output_dir / "manifest.json", {
-        "schema": "geobwer.paper_supplement.alphaearth_boundary.v1", "status": "complete",
+        "schema": "tailgap.paper_supplement.alphaearth_boundary.v1", "status": "complete",
         "distance_source": "ESA WorldCover 2021 class-edge distance sampled in Earth Engine",
         "reference_product_is_proxy": True, "frozen_outputs_modified": False, "model_rerun": False,
     })

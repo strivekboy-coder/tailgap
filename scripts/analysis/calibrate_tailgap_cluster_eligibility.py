@@ -9,7 +9,7 @@ from rsfm_fairness_audit.cluster_eligibility import calibrate_cluster_eligibilit
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="CPU-only GeoBWER cluster eligibility calibration")
+    parser = argparse.ArgumentParser(description="CPU-only Tailgap cluster eligibility calibration")
     parser.add_argument("--output", required=True)
     parser.add_argument("--candidates", default="10,15,20,30,40,50,75")
     parser.add_argument("--group-count", type=int, default=8)
@@ -37,7 +37,7 @@ def main() -> int:
     )
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(asdict(result), indent=2), encoding="utf-8")
-    print(f"GEOBWER_CLUSTER_ELIGIBILITY_CALIBRATION={output}")
+    print(f"TAILGAP_CLUSTER_ELIGIBILITY_CALIBRATION={output}")
     print(f"selected_min_clusters_per_group={result.selected_min_clusters_per_group}")
     print(f"calibration_signature={result.signature}")
     return 0

@@ -10,11 +10,11 @@ from typing import Any, Mapping, Sequence
 from rsfm_fairness_audit import __version__
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol, CERTIFICATION_VERSION
 from rsfm_fairness_audit.evidence_registry import CanonicalEvidenceRegistry
-from rsfm_fairness_audit.geobwer import audit_rows
+from rsfm_fairness_audit.tailgap import audit_rows
 from rsfm_fairness_audit.risk_spec import RiskSpec
 
 
-REAUDIT_SCHEMA = "geobwer.frozen_evidence_reaudit.v1"
+REAUDIT_SCHEMA = "tailgap.frozen_evidence_reaudit.v1"
 
 
 def sha256_file(path: str | Path) -> str:
@@ -181,7 +181,7 @@ def reaudit_frozen_table(
     completion_path.write_text(
         json.dumps(
             {
-                "schema": "geobwer.frozen_evidence_reaudit_completion.v1",
+                "schema": "tailgap.frozen_evidence_reaudit_completion.v1",
                 "status": "complete",
                 "source_sha256": source_sha_before,
                 "protocol_hash": protocol.signature,

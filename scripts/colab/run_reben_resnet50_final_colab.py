@@ -25,7 +25,7 @@ def _seeds(value: str) -> tuple[int, ...]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Formal supervised ResNet-50 S1/S2/S1+S2 reBEN GeoBWER panel."
+        description="Formal supervised ResNet-50 S1/S2/S1+S2 reBEN Tailgap panel."
     )
     parser.add_argument("--lmdb-root", type=Path, required=True)
     parser.add_argument("--metadata-parquet", type=Path, required=True)
@@ -35,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--protocol",
         type=Path,
-        default=PROJECT_ROOT / "configs/geobwer/reben.yaml",
+        default=PROJECT_ROOT / "configs/tailgap/reben.yaml",
     )
     parser.add_argument("--mode", action="append", choices=SENSOR_MODES)
     parser.add_argument("--seeds", type=_seeds, default=(42, 73, 101))
@@ -77,7 +77,7 @@ def main() -> None:
             metadata_snow_cloud_parquet=args.metadata_snow_cloud_parquet,
             output_dir=args.output_dir,
             persistent_output_dir=args.persistent_output_dir,
-            geobwer_protocol=args.protocol,
+            tailgap_protocol=args.protocol,
             sensor_modes=tuple(args.mode or SENSOR_MODES),
             seeds=args.seeds,
             max_epochs=args.max_epochs,

@@ -63,7 +63,7 @@ def test_sen1_dataset_signature_is_model_and_sensor_independent(tmp_path):
     calibration.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.common_spatial_block_calibration.v2",
+                "schema": "tailgap.sen1floods11.common_spatial_block_calibration.v2",
                 "selection_data": "validation_only",
                 "validity": "valid",
                 "all_models_passed": True,
@@ -73,7 +73,7 @@ def test_sen1_dataset_signature_is_model_and_sensor_independent(tmp_path):
         encoding="utf-8",
     )
     project = Path(__file__).resolve().parents[1]
-    protocol = project / "configs" / "geobwer" / "sen1floods11.yaml"
+    protocol = project / "configs" / "tailgap" / "sen1floods11.yaml"
     bundles = []
     for name, export, mode in (
         ("model_s1", export_a, "S1"),

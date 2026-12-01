@@ -26,7 +26,7 @@ def main() -> None:
     parser.add_argument("--s1-cache-root", type=Path, required=True)
     parser.add_argument("--frozen-baseline-root", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--protocol", type=Path, default=PROJECT_ROOT / "configs/geobwer/reben.yaml")
+    parser.add_argument("--protocol", type=Path, default=PROJECT_ROOT / "configs/tailgap/reben.yaml")
     parser.add_argument("--seeds", type=_seeds, default=(42, 73, 101))
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--learning-rate", type=float, default=1e-2)
@@ -46,7 +46,7 @@ def main() -> None:
         seeds=args.seeds, epochs=args.epochs, learning_rate=args.learning_rate,
         weight_decay=args.weight_decay, batch_size=args.batch_size, device=args.device,
         stop_recovery=args.stop_recovery, tolerance=args.no_harm_tolerance,
-        geobwer_protocol=args.protocol,
+        tailgap_protocol=args.protocol,
     )
     for name, path in artifacts.items():
         print(f"{name}: {path}")

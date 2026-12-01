@@ -306,7 +306,7 @@ def run_drive_preflight(roots: Sequence[str | Path], output_dir: str | Path) -> 
     summary_path.write_text(
         json.dumps(
             {
-                "schema": "geobwer.drive_preflight.v1",
+                "schema": "tailgap.drive_preflight.v1",
                 "roots": [str(Path(root)) for root in roots],
                 "archive_member_count": len(members),
                 "csv_header_count": len(headers),

@@ -86,7 +86,7 @@ def test_validation_locked_sen1_mtd_replaces_thesis_derived_omnibus():
                 "split": "combined_held_out", "is_validation_selected_operating_point": True,
                 "event_mean_risk": 0.4 + index * 0.01,
                 "event_tail_risk": 0.6 + index * 0.01,
-                "event_geobwer": 0.2,
+                "event_tailgap": 0.2,
             })
     result = summarize_sen1_validation_locked_mtd(rows)
     assert math.isclose(result["s2"]["M"], 0.41)
@@ -152,7 +152,7 @@ def test_standardized_cluster_bootstrap_preserves_equal_balance_weights():
 
 
 def test_canonical_point_verification_is_exact_and_explicit():
-    fixture = __import__("pathlib").Path(__file__).parent / "fixtures/paper_supplementary/geobwer_summary.csv"
+    fixture = __import__("pathlib").Path(__file__).parent / "fixtures/paper_supplementary/tailgap_summary.csv"
     verified = verify_canonical_point(
         {"M": 0.375, "T": 0.5, "D": 0.125},
         {"canonical_summary_path": str(fixture), "canonical_axis": "country", "balance_col": "class_label"},

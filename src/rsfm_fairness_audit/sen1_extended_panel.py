@@ -7,8 +7,8 @@ from typing import Any, Mapping
 
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol
 from rsfm_fairness_audit.formal_outputs import file_sha256
-from rsfm_fairness_audit.geobwer_extensions import run_segmentation_uncertainty_suite
-from rsfm_fairness_audit.geobwer_panel import run_geobwer_model_panel
+from rsfm_fairness_audit.tailgap_extensions import run_segmentation_uncertainty_suite
+from rsfm_fairness_audit.tailgap_panel import run_tailgap_model_panel
 from rsfm_fairness_audit.persistent_cache import hydrate_output, persist_output
 from rsfm_fairness_audit.sen1_amp_carry_forward import (
     load_carry_forward_manifest,
@@ -206,7 +206,7 @@ def run_sen1_extended_panel(config: Sen1ExtendedPanelConfig) -> dict[str, Path]:
     )
     if (
         supervised_campaign.get("schema")
-        != "geobwer.sen1floods11.supervised_panel.v6"
+        != "tailgap.sen1floods11.supervised_panel.v6"
     ):
         raise Sen1ExtendedPanelError(
             "The supervised panel must use the v0.4.28 completion schema."
@@ -242,7 +242,7 @@ def run_sen1_extended_panel(config: Sen1ExtendedPanelConfig) -> dict[str, Path]:
             ):
                 raise Sen1ExtendedPanelError(f"Supervised run identity drift at {run_root}.")
             source_schema = str(source_manifest.get("schema", ""))
-            if source_schema == "geobwer.sen1floods11.supervised_resnet34_unet.v5":
+            if source_schema == "tailgap.sen1floods11.supervised_resnet34_unet.v5":
                 carried = reuse_carry_forward_seed(
                     carry_forward,
                     mode=mode,
@@ -262,7 +262,7 @@ def run_sen1_extended_panel(config: Sen1ExtendedPanelConfig) -> dict[str, Path]:
                         "Legacy supervised seed has no validated v0.4.27 -> "
                         f"v0.4.28 carry-forward evidence: {run_root}."
                     )
-            elif source_schema == "geobwer.sen1floods11.supervised_resnet34_unet.v6":
+            elif source_schema == "tailgap.sen1floods11.supervised_resnet34_unet.v6":
                 records = source_manifest.get("amp_overflow_records")
                 if (
                     not isinstance(records, list)
@@ -409,7 +409,7 @@ def run_sen1_extended_panel(config: Sen1ExtendedPanelConfig) -> dict[str, Path]:
             )
         external_pairs.append((prithvi_name, f"terramind_v1_base_s2_seed_{seed}"))
     all_pairs = tuple(primary_pairs + secondary_pairs + external_pairs)
-    panel = run_geobwer_model_panel(
+    panel = run_tailgap_model_panel(
         tables,
         config.output_dir / "model_panel",
         protocol=panel_protocol,
@@ -423,7 +423,7 @@ def run_sen1_extended_panel(config: Sen1ExtendedPanelConfig) -> dict[str, Path]:
     comparison_design.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.comparison_design.v1",
+                "schema": "tailgap.sen1floods11.comparison_design.v1",
                 "primary_same_protocol_pairs": primary_pairs,
                 "secondary_sensor_modality_pairs": secondary_pairs,
                 "external_validity_pairs": external_pairs,
@@ -442,7 +442,7 @@ def run_sen1_extended_panel(config: Sen1ExtendedPanelConfig) -> dict[str, Path]:
     manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.extended_panel.v1",
+                "schema": "tailgap.sen1floods11.extended_panel.v1",
                 "models": sorted(tables),
                 "seeds": list(config.seeds),
                 "protocol_hash": panel_protocol.signature,

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 """Experiment 9 task-wise 2x2 model x task comparison.
 
-Raw GeoBWER values are never averaged across tasks.  Cross-task interaction is
+Raw Tailgap values are never averaged across tasks.  Cross-task interaction is
 reported only after orienting metrics as risks and standardising within task.
 """
 
@@ -19,7 +19,7 @@ from rsfm_fairness_audit.io import ensure_dir, read_csv_rows, write_csv
 from rsfm_fairness_audit.risk_spec import RiskSpec
 
 
-SCHEMA = "geobwer.experiment9.model_x_task_generalization.v1"
+SCHEMA = "tailgap.experiment9.model_x_task_generalization.v1"
 
 
 class ModelTaskGeneralizationError(RuntimeError):
@@ -34,7 +34,7 @@ def _float(row: Mapping[str, Any], *keys: str) -> float:
             continue
         if math.isfinite(value):
             return value
-    raise ModelTaskGeneralizationError(f"None of {keys} is finite in GeoBWER row.")
+    raise ModelTaskGeneralizationError(f"None of {keys} is finite in Tailgap row.")
 
 
 def _seed(path: Path) -> int:
@@ -50,7 +50,7 @@ def _candidate_seed_dirs(root: Path) -> list[Path]:
     return sorted({path.resolve() for path in candidates if path.is_dir()}, key=_seed)
 
 
-def _is_derived_geobwer_path(seed_dir: Path, path: Path) -> bool:
+def _is_derived_tailgap_path(seed_dir: Path, path: Path) -> bool:
     relative_parts = path.relative_to(seed_dir).parts[:-1]
     return any(
         part == "uncertainty_extensions"
@@ -60,10 +60,10 @@ def _is_derived_geobwer_path(seed_dir: Path, path: Path) -> bool:
     )
 
 
-def _canonical_geobwer_summary(seed_dir: Path) -> Path:
+def _canonical_tailgap_summary(seed_dir: Path) -> Path:
     for relative in (
-        Path("geobwer") / "geobwer_summary.csv",
-        Path("geobwer_raw") / "geobwer_summary.csv",
+        Path("tailgap") / "tailgap_summary.csv",
+        Path("tailgap_raw") / "tailgap_summary.csv",
     ):
         candidate = seed_dir / relative
         if candidate.is_file():
@@ -71,13 +71,13 @@ def _canonical_geobwer_summary(seed_dir: Path) -> Path:
 
     candidates = sorted([
         path
-        for path in seed_dir.rglob("geobwer_summary.csv")
-        if path.parent.name in {"geobwer", "geobwer_raw"}
-        and not _is_derived_geobwer_path(seed_dir, path)
+        for path in seed_dir.rglob("tailgap_summary.csv")
+        if path.parent.name in {"tailgap", "tailgap_raw"}
+        and not _is_derived_tailgap_path(seed_dir, path)
     ])
     if len(candidates) != 1:
         raise ModelTaskGeneralizationError(
-            f"Canonical geobwer/geobwer_summary.csv and geobwer_raw/geobwer_summary.csv are missing "
+            f"Canonical tailgap/tailgap_summary.csv and tailgap_raw/tailgap_summary.csv are missing "
             f"below {seed_dir}; expected one non-derived legacy fallback, found {candidates}"
         )
     return candidates[0]
@@ -240,7 +240,7 @@ def _semantic_risk_contract(
     class_names: list[str],
     thresholds: np.ndarray | None,
 ) -> dict[str, Any]:
-    protocol_path = summary_path.parent / "geobwer_protocol.json"
+    protocol_path = summary_path.parent / "tailgap_protocol.json"
     manifest_path = audit_path.parent / "formal_output_manifest.json"
     protocol = _json_mapping(protocol_path)
     manifest = _json_mapping(manifest_path)
@@ -294,7 +294,7 @@ def _semantic_risk_contract(
     all_slices = {str(row[axis]) for row in audit}
     excluded = {value for value in str(summary_row.get("excluded_groups", "")).split(";") if value}
     if not excluded.issubset(all_slices):
-        raise ModelTaskGeneralizationError(f"GeoBWER excluded groups are absent from canonical audit axis={axis}")
+        raise ModelTaskGeneralizationError(f"Tailgap excluded groups are absent from canonical audit axis={axis}")
 
     estimand_fields = {
         "beta": float(_semantic_field("beta", sources, seed_dir=seed_dir)),
@@ -320,7 +320,7 @@ def _semantic_risk_contract(
         "risk_spec": risk_spec.to_dict(),
         "verified_formal_risk_definition": risk_definition,
         "classification_target_semantics": target_semantics,
-        "primary_geobwer_estimand": {
+        "primary_tailgap_estimand": {
             **estimand_fields,
             "slice_axis": axis,
             "included_slice_universe": sorted(all_slices - excluded),
@@ -334,8 +334,8 @@ def _semantic_risk_contract(
         "risk_spec_semantic_contract": contract_json,
         "risk_spec_semantic_contract_hash": hashlib.sha256(contract_json.encode()).hexdigest(),
         "risk_spec_verification_artifacts": _canonical_json({
-            "geobwer_protocol": str(protocol_path) if protocol_path.is_file() else "missing",
-            "geobwer_summary": str(summary_path),
+            "tailgap_protocol": str(protocol_path) if protocol_path.is_file() else "missing",
+            "tailgap_summary": str(summary_path),
             "formal_audit_table": str(audit_path),
             "probabilities": str(probability_path),
             "formal_output_manifest": str(manifest_path) if manifest_path.is_file() else "missing",
@@ -376,7 +376,7 @@ def summarize_cell(root: str | Path, *, model: str, task: str) -> list[dict[str,
     root = Path(root)
     output = []
     for seed_dir in _candidate_seed_dirs(root):
-        summary_path = _canonical_geobwer_summary(seed_dir)
+        summary_path = _canonical_tailgap_summary(seed_dir)
         country = next((row for row in read_csv_rows(summary_path) if str(row.get("axis")) == "country"), None)
         if country is None:
             raise ModelTaskGeneralizationError(f"No country axis in {summary_path}")
@@ -426,12 +426,12 @@ def summarize_cell(root: str | Path, *, model: str, task: str) -> list[dict[str,
             "primary_risk": float(np.mean(risk)),
             "primary_score": float(1.0 - np.mean(risk)),
             "M": _float(country, "mean_risk"), "T": _float(country, "tail_risk"),
-            "D": _float(country, "bwer", "geobwer"),
+            "D": _float(country, "bwer", "tailgap"),
             "evidence_status": country.get("evidence_status", ""),
             **risk_lineage,
             "sample_count": len(sample_ids), "sample_id_set_hash": sample_hash,
             "target_and_class_mapping_hash": target_digest.hexdigest(),
-            "audit_table": str(audit_path), "geobwer_summary": str(summary_path),
+            "audit_table": str(audit_path), "tailgap_summary": str(summary_path),
         })
     if not output:
         raise ModelTaskGeneralizationError(f"No seed outputs found under {root}")
@@ -513,7 +513,7 @@ def analyze_model_task_matrix(
     write_csv(paths["cells"], rows); write_csv(paths["ranks"], ranks); write_csv(paths["effects"], effects)
     write_csv(paths["interaction"], interactions); write_csv(paths["consistency"], consistency)
     paths["manifest"].write_text(json.dumps({"schema": SCHEMA, "status": "complete", "contracts": contracts,
-                                              "raw_geobwer_averaged_across_tasks": False,
+                                              "raw_tailgap_averaged_across_tasks": False,
                                               "comparison_estimand": "model_pipeline_under_common_task_sample_label_riskspec_contract",
                                               "backbone_only_causal_claim": False,
                                               "standardization": "pooled_seed_scale_within_each_task_only",

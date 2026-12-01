@@ -6,7 +6,7 @@ import inspect
 
 import pytest
 
-from rsfm_fairness_audit import alphaearth_geobwer_campaign, cli
+from rsfm_fairness_audit import alphaearth_tailgap_campaign, cli
 from rsfm_fairness_audit import fmow_dofav2_campaign, fmow_resnet50_campaign
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol
 from rsfm_fairness_audit.bwer_schema import (
@@ -88,8 +88,8 @@ def test_base_audit_rows_calls_do_not_receive_spatial_extension_config() -> None
     targets = (
         (fmow_dofav2_campaign, "audit_rows"),
         (fmow_resnet50_campaign, "audit_rows"),
-        (alphaearth_geobwer_campaign, "audit_rows"),
-        (cli, "geobwer_audit_rows"),
+        (alphaearth_tailgap_campaign, "audit_rows"),
+        (cli, "tailgap_audit_rows"),
     )
     for module, function_name in targets:
         tree = ast.parse(inspect.getsource(module))
@@ -109,7 +109,7 @@ def test_base_audit_rows_calls_do_not_receive_spatial_extension_config() -> None
 
 
 def test_multiclass_campaigns_enable_spatial_conformal_extension() -> None:
-    for module in (fmow_dofav2_campaign, alphaearth_geobwer_campaign):
+    for module in (fmow_dofav2_campaign, alphaearth_tailgap_campaign):
         tree = ast.parse(inspect.getsource(module))
         calls = [
             node

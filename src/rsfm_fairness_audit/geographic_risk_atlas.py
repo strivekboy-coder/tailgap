@@ -23,7 +23,7 @@ from rsfm_fairness_audit.fmow_geographic_identity import (
 )
 
 
-SCHEMA = "geobwer.geographic_risk_atlas.v4"
+SCHEMA = "tailgap.geographic_risk_atlas.v4"
 FIGURE_PREFIX = "atlas"
 OKABE_ITO = ("#0072B2", "#E69F00", "#009E73", "#CC79A7")
 LATITUDE_FIELDS = ("latitude", "lat", "center_lat", "centroid_lat")
@@ -32,7 +32,7 @@ UNIT_FIELDS = ("spatial_block_id", "site_id", "location_id", "independent_unit_i
 FMOW_SITE_FIELDS = ("split_original", "category", "location_id")
 FMOW_SITE_METADATA_FIELDS = FMOW_GEOGRAPHY_FIELDS
 ALPHAEARTH_AGGREGATE_TABLES = (
-    "geobwer_by_group.csv", "geobwer_profile.csv", "geobwer_summary.csv",
+    "tailgap_by_group.csv", "tailgap_profile.csv", "tailgap_summary.csv",
 )
 ALPHAEARTH_SAMPLE_TABLES = (
     "formal_audit_table.csv", "alphaearth_full_eval_predictions.csv",
@@ -183,8 +183,8 @@ def discover_alphaearth_atlas_asset(root: str | Path) -> tuple[Path, dict[str, A
     """Find a sample-level AlphaEarth coordinate/risk table and reject aggregates.
 
     The canonical v2 package stores its valid atlas source under
-    ``formal_outputs/formal_audit_table.csv``. GeoBWER tables under
-    ``geobwer_raw`` are slice/axis aggregates and cannot be mapped without
+    ``formal_outputs/formal_audit_table.csv``. Tailgap tables under
+    ``tailgap_raw`` are slice/axis aggregates and cannot be mapped without
     inventing coordinates.
     """
     root = Path(root)
@@ -207,7 +207,7 @@ def discover_alphaearth_atlas_asset(root: str | Path) -> tuple[Path, dict[str, A
             ignored = [
                 {
                     "path": str(path),
-                    "reason": "aggregate GeoBWER evidence has no real coordinates or sample-level spatial_block/risk contract",
+                    "reason": "aggregate Tailgap evidence has no real coordinates or sample-level spatial_block/risk contract",
                 }
                 for name in ALPHAEARTH_AGGREGATE_TABLES
                 for path in sorted(root.rglob(name))
@@ -462,7 +462,7 @@ def _aggregate_country_label(path: Path) -> dict[tuple[str, str], tuple[float, i
         label = _first(row, ("class_label", "label", "label_name"))
         # Paired reBEN label audits use the registered 0-1 label error field.
         # Do not silently substitute risk_bce: that would change the atlas
-        # estimand relative to the paired GeoBWER result.
+        # estimand relative to the paired Tailgap result.
         if row.get("risk_binary_error") not in (None, ""):
             risk = float(row["risk_binary_error"])
         elif row.get("risk") not in (None, ""):

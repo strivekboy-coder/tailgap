@@ -19,7 +19,7 @@ from rsfm_fairness_audit.prithvi_sen1_campaign import (  # noqa: E402
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            "Migrate the official Prithvi Sen1Floods11 task checkpoint to the GeoBWER 1.1 "
+            "Migrate the official Prithvi Sen1Floods11 task checkpoint to the Tailgap 1.1 "
             "probability-map contract on the official validation/test members."
         )
     )
@@ -84,7 +84,7 @@ def main() -> None:
             if float(validation.get("maximum_probability_sum_error", 1.0)) > 1e-5:
                 raise RuntimeError(f"Prithvi-only {split} probabilities failed the unit-sum contract.")
         print("PRITHVI_ONLY_GPU_PROBE=PASS")
-    print("[prithvi:sen1] GeoBWER finalization remains blocked until the all-model "
+    print("[prithvi:sen1] Tailgap finalization remains blocked until the all-model "
           "validation-only spatial calibration is frozen.")
 
 

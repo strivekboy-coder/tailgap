@@ -18,7 +18,7 @@ class FmowDOFAv2PostprocessError(RuntimeError):
     """Raised when existing DOFA evidence cannot be safely overlaid."""
 
 
-def read_axis_geobwer_summary(
+def read_axis_tailgap_summary(
     path: str | Path,
     *,
     axis: str,
@@ -30,18 +30,18 @@ def read_axis_geobwer_summary(
     )
     if match is None:
         raise FmowDOFAv2PostprocessError(
-            f"GeoBWER summary has no axis={axis!r}: {path}"
+            f"Tailgap summary has no axis={axis!r}: {path}"
         )
     return {
-        "geobwer": str(match.get("bwer") or match.get("geobwer") or ""),
+        "tailgap": str(match.get("bwer") or match.get("tailgap") or ""),
         "validity": str(match.get("validity") or ""),
-        "ci_low": str(match.get("ci_low") or match.get("geobwer_ci_low") or ""),
+        "ci_low": str(match.get("ci_low") or match.get("tailgap_ci_low") or ""),
         "ci_high": str(
-            match.get("ci_high") or match.get("geobwer_ci_high") or ""
+            match.get("ci_high") or match.get("tailgap_ci_high") or ""
         ),
         "lower_confidence_bound": str(
             match.get("lower_confidence_bound")
-            or match.get("geobwer_lcb")
+            or match.get("tailgap_lcb")
             or ""
         ),
         "protocol_hash": str(match.get("protocol_hash") or ""),
@@ -146,12 +146,12 @@ def postprocess_fmow_dofav2_provenance(
             )
         seed_root = source / "probe_seeds" / f"seed_{int(seed)}"
         seed_manifest_path = seed_root / "formal_outputs" / "formal_output_manifest.json"
-        geobwer_path = seed_root / "geobwer_raw" / "geobwer_summary.csv"
+        tailgap_path = seed_root / "tailgap_raw" / "tailgap_summary.csv"
         seed_manifest = _json_object(
             seed_manifest_path,
             label=f"seed={seed} formal manifest",
         )
-        summary = read_axis_geobwer_summary(geobwer_path, axis="country")
+        summary = read_axis_tailgap_summary(tailgap_path, axis="country")
         if str(
             seed_manifest.get("dataset_lineage", {}).get("metadata_sha256")
             or ""
@@ -165,35 +165,35 @@ def postprocess_fmow_dofav2_provenance(
             )
         if summary["protocol_hash"] != protocol_hash:
             raise FmowDOFAv2PostprocessError(
-                f"seed={seed} GeoBWER protocol hash mismatch."
+                f"seed={seed} Tailgap protocol hash mismatch."
             )
         if summary["metric_version"] != metric_version:
             raise FmowDOFAv2PostprocessError(
-                f"seed={seed} GeoBWER metric version mismatch."
+                f"seed={seed} Tailgap metric version mismatch."
             )
         row = rows_by_seed[int(seed)]
-        row.pop("country_geobwer_lcb", None)
-        row.pop("country_geobwer_ucb", None)
+        row.pop("country_tailgap_lcb", None)
+        row.pop("country_tailgap_ucb", None)
         row.update(
             {
-                "country_geobwer": summary["geobwer"],
-                "country_geobwer_validity": summary["validity"],
-                "country_geobwer_ci_low": summary["ci_low"],
-                "country_geobwer_ci_high": summary["ci_high"],
-                "country_geobwer_lower_confidence_bound": summary[
+                "country_tailgap": summary["tailgap"],
+                "country_tailgap_validity": summary["validity"],
+                "country_tailgap_ci_low": summary["ci_low"],
+                "country_tailgap_ci_high": summary["ci_high"],
+                "country_tailgap_lower_confidence_bound": summary[
                     "lower_confidence_bound"
                 ],
             }
         )
-        source_paths.extend((seed_manifest_path, geobwer_path))
+        source_paths.extend((seed_manifest_path, tailgap_path))
         seed_manifest_hashes[str(seed)] = file_sha256(seed_manifest_path)
-        seed_summary_hashes[str(seed)] = file_sha256(geobwer_path)
+        seed_summary_hashes[str(seed)] = file_sha256(tailgap_path)
 
     before = _source_digest(source_paths)
     output.mkdir(parents=True, exist_ok=True)
     contract_copy = output / "geography_contract.json"
     shutil.copy2(contract_path, contract_copy)
-    corrected_summary = output / "probe_seed_robustness_geobwer.csv"
+    corrected_summary = output / "probe_seed_robustness_tailgap.csv"
     write_csv(
         corrected_summary,
         [rows_by_seed[int(seed)] for seed in seeds],
@@ -202,7 +202,7 @@ def postprocess_fmow_dofav2_provenance(
     lineage_overlay.write_text(
         json.dumps(
             {
-                "schema": "geobwer.fmow.dataset_lineage_overlay.v1",
+                "schema": "tailgap.fmow.dataset_lineage_overlay.v1",
                 "source_dataset_lineage": formal_manifest.get(
                     "dataset_lineage", {}
                 ),
@@ -231,7 +231,7 @@ def postprocess_fmow_dofav2_provenance(
     overlay_manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.fmow.dofav2_provenance_overlay.v1",
+                "schema": "tailgap.fmow.dofav2_provenance_overlay.v1",
                 "formal_evidence_role": "lineage_overlay_only",
                 "source_root": str(source),
                 "source_run_schema": run_manifest.get("schema"),
@@ -253,12 +253,12 @@ def postprocess_fmow_dofav2_provenance(
                         seed_summary_path
                     ),
                     "seed_formal_manifest_sha256": seed_manifest_hashes,
-                    "seed_geobwer_summary_sha256": seed_summary_hashes,
+                    "seed_tailgap_summary_sha256": seed_summary_hashes,
                 },
                 "derived_artifacts": {
                     "geography_contract": contract_copy.name,
                     "dataset_lineage_overlay": lineage_overlay.name,
-                    "probe_seed_robustness_geobwer": corrected_summary.name,
+                    "probe_seed_robustness_tailgap": corrected_summary.name,
                 },
             },
             ensure_ascii=False,
@@ -277,5 +277,5 @@ def postprocess_fmow_dofav2_provenance(
 __all__ = [
     "FmowDOFAv2PostprocessError",
     "postprocess_fmow_dofav2_provenance",
-    "read_axis_geobwer_summary",
+    "read_axis_tailgap_summary",
 ]

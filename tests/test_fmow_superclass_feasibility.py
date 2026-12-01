@@ -124,7 +124,7 @@ def test_default_taxonomy_has_exactly_62_unique_classes() -> None:
 
 def test_axis_role_freeze_binds_scan_and_limits_claims() -> None:
     freeze = json.loads(AXIS_ROLE_FREEZE.read_text(encoding="utf-8"))
-    assert freeze["schema"] == "geobwer.fmow.superclass_axis_role_freeze.v1"
+    assert freeze["schema"] == "tailgap.fmow.superclass_axis_role_freeze.v1"
     assert (
         freeze["source_contracts"]["feasibility_contract_hash"]
         == "e8414bad51118b7506d0109c66c08e36360ac7af4679aacbef251f946fdc2442"

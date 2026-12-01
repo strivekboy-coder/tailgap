@@ -1,4 +1,4 @@
-schema: geobwer.geographic_covariates.official_gee.v1
+schema: tailgap.geographic_covariates.official_gee.v1
 freeze_timing: before_external_covariate_association_results
 products:
   ghsl_urbanization:

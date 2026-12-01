@@ -13,8 +13,8 @@ from rsfm_fairness_audit.bwer_inference import calibrate_spatial_block_scale, eq
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol, Validity
 from rsfm_fairness_audit.config import load_yaml
 from rsfm_fairness_audit.formal_outputs import FormalOutputBundle, file_sha256, write_multiclass_bundle
-from rsfm_fairness_audit.geobwer import audit_rows
-from rsfm_fairness_audit.geobwer_extensions import run_multiclass_uncertainty_suite
+from rsfm_fairness_audit.tailgap import audit_rows
+from rsfm_fairness_audit.tailgap_extensions import run_multiclass_uncertainty_suite
 from rsfm_fairness_audit.io import ensure_dir, read_csv_rows
 from rsfm_fairness_audit.persistent_cache import hydrate_output, persist_output
 from rsfm_fairness_audit.spatial_conformal import SpatialConformalConfig
@@ -29,7 +29,7 @@ class AlphaEarthCampaignConfig:
     all_split_predictions: Path
     output_dir: Path
     persistent_output_dir: Path | None = None
-    protocol_path: Path = Path("configs/geobwer/alphaearth.yaml")
+    protocol_path: Path = Path("configs/tailgap/alphaearth.yaml")
     model_name: str = "alphaearth_hist_gradient_boosting"
     candidate_cell_km: tuple[float, ...] = (25.0, 50.0, 100.0, 200.0, 400.0, 800.0)
     calibration_max_per_country: int = 50
@@ -62,7 +62,7 @@ def _float(row: Mapping[str, Any], *names: str) -> float:
 def _read_predictions(path: Path) -> tuple[list[dict[str, str]], tuple[str, ...], tuple[str, ...]]:
     if not path.exists():
         raise AlphaEarthCampaignError(f"AlphaEarth all-split prediction table does not exist: {path}")
-    print(f"[alphaearth:geobwer] reading {path}", flush=True)
+    print(f"[alphaearth:tailgap] reading {path}", flush=True)
     with path.open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
         fieldnames = tuple(reader.fieldnames or ())
@@ -226,7 +226,7 @@ def _formal_protocol(
     )
 
 
-def run_alphaearth_geobwer_campaign(config: AlphaEarthCampaignConfig) -> dict[str, Path]:
+def run_alphaearth_tailgap_campaign(config: AlphaEarthCampaignConfig) -> dict[str, Path]:
     hydrate_output(config.output_dir, config.persistent_output_dir)
     output = ensure_dir(config.output_dir)
     rows, probability_columns, class_names = _read_predictions(config.all_split_predictions)
@@ -257,10 +257,10 @@ def run_alphaearth_geobwer_campaign(config: AlphaEarthCampaignConfig) -> dict[st
                 "Existing spatial calibration was produced by a different source/protocol. "
                 "Use a new output directory; do not mix formal runs."
             )
-        print(f"[alphaearth:geobwer] reusing verified spatial calibration {block_calibration_path}")
+        print(f"[alphaearth:tailgap] reusing verified spatial calibration {block_calibration_path}")
     else:
         print(
-            f"[alphaearth:geobwer] calibrating spatial blocks on {len(calibration_subset)} validation rows "
+            f"[alphaearth:tailgap] calibrating spatial blocks on {len(calibration_subset)} validation rows "
             f"({len(calibration_rows)} total validation rows; test outcomes remain sealed)",
             flush=True,
         )
@@ -280,7 +280,7 @@ def run_alphaearth_geobwer_campaign(config: AlphaEarthCampaignConfig) -> dict[st
             false_positive_tolerance=config.false_positive_tolerance,
         )
         block_payload = {
-                "schema": "geobwer.alphaearth.spatial_block_calibration.v2",
+                "schema": "tailgap.alphaearth.spatial_block_calibration.v2",
                 "selection_data": "calibration_only",
                 "validity_gate": "range_adequacy_and_simulated_coverage_fpr",
                 "power_role": "reported_and_candidate_ranking_not_validity",
@@ -375,7 +375,7 @@ def run_alphaearth_geobwer_campaign(config: AlphaEarthCampaignConfig) -> dict[st
     calibration_manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.multiclass_calibration.v1",
+                "schema": "tailgap.multiclass_calibration.v1",
                 "split_role": "calibration",
                 "test_rows_used": False,
                 "probabilities_sha256": file_sha256(calibration_path),
@@ -406,7 +406,7 @@ def run_alphaearth_geobwer_campaign(config: AlphaEarthCampaignConfig) -> dict[st
         n_bootstrap=config.audit_bootstrap,
         seed=config.seed,
     )
-    raw_artifacts = raw_audit.to_report(output / "geobwer_raw")
+    raw_artifacts = raw_audit.to_report(output / "tailgap_raw")
     standardized_audit = audit_rows(
         formal_rows,
         group_columns=("country_iso3",),
@@ -420,7 +420,7 @@ def run_alphaearth_geobwer_campaign(config: AlphaEarthCampaignConfig) -> dict[st
         n_bootstrap=config.audit_bootstrap,
         seed=config.seed,
     )
-    standardized_artifacts = standardized_audit.to_report(output / "geobwer_standardized")
+    standardized_artifacts = standardized_audit.to_report(output / "tailgap_standardized")
     uncertainty_artifacts = run_multiclass_uncertainty_suite(
         calibration_path,
         bundle.output_dir,
@@ -437,14 +437,14 @@ def run_alphaearth_geobwer_campaign(config: AlphaEarthCampaignConfig) -> dict[st
     run_manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.alphaearth_campaign.v1",
+                "schema": "tailgap.alphaearth_campaign.v1",
                 "config": {key: str(value) if isinstance(value, Path) else value for key, value in asdict(config).items()},
                 "source_predictions_sha256": source_hash,
                 "formal_output_manifest": str(bundle.manifest),
                 "calibration_manifest": str(calibration_manifest),
                 "spatial_block_calibration": str(block_calibration_path),
-                "raw_geobwer_artifacts": {key: str(value) for key, value in raw_artifacts.items()},
-                "standardized_geobwer_artifacts": {key: str(value) for key, value in standardized_artifacts.items()},
+                "raw_tailgap_artifacts": {key: str(value) for key, value in raw_artifacts.items()},
+                "standardized_tailgap_artifacts": {key: str(value) for key, value in standardized_artifacts.items()},
                 "uncertainty_artifacts": {key: str(value) for key, value in uncertainty_artifacts.items()},
             },
             ensure_ascii=False,
@@ -459,8 +459,8 @@ def run_alphaearth_geobwer_campaign(config: AlphaEarthCampaignConfig) -> dict[st
         "calibration_probabilities": calibration_path,
         "calibration_manifest": calibration_manifest,
         "spatial_block_calibration": block_calibration_path,
-        "raw_geobwer_summary": raw_artifacts["summary"],
-        "standardized_geobwer_summary": standardized_artifacts["summary"],
+        "raw_tailgap_summary": raw_artifacts["summary"],
+        "standardized_tailgap_summary": standardized_artifacts["summary"],
         "uncertainty_summary": uncertainty_artifacts["summary"],
         "run_manifest": run_manifest,
     }
@@ -469,5 +469,5 @@ def run_alphaearth_geobwer_campaign(config: AlphaEarthCampaignConfig) -> dict[st
 __all__ = [
     "AlphaEarthCampaignConfig",
     "AlphaEarthCampaignError",
-    "run_alphaearth_geobwer_campaign",
+    "run_alphaearth_tailgap_campaign",
 ]

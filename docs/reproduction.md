@@ -8,12 +8,12 @@ blocking conditions; do not lower scientific thresholds to make plots appear.
 
 | Task | Entrypoint | Protocol |
 | --- | --- | --- |
-| fMoW DOFAv2 | `scripts/colab/run_fmow_dofav2_final_colab.py` | `configs/geobwer/fmow_sentinel.yaml` |
+| fMoW DOFAv2 | `scripts/colab/run_fmow_dofav2_final_colab.py` | `configs/tailgap/fmow_sentinel.yaml` |
 | fMoW ResNet50 | `scripts/colab/run_fmow_resnet50_common9_final_colab.py` | Same split/label mapping and common support |
-| reBEN panel | `scripts/colab/run_reben_geofm_full_panel_colab.py` | `configs/geobwer/reben.yaml` |
-| Sen1 supervised panel | `scripts/colab/run_sen1_supervised_panel_colab.py` | `configs/geobwer/sen1floods11.yaml` |
+| reBEN panel | `scripts/colab/run_reben_geofm_full_panel_colab.py` | `configs/tailgap/reben.yaml` |
+| Sen1 supervised panel | `scripts/colab/run_sen1_supervised_panel_colab.py` | `configs/tailgap/sen1floods11.yaml` |
 | Sen1 TerraMind | `scripts/colab/run_terramind_sen1floods11_final_colab.py` | Modality, threshold and split contracts |
-| AlphaEarth | `scripts/colab/run_alphaearth_geobwer_final_colab.py` | `configs/geobwer/alphaearth.yaml` |
+| AlphaEarth | `scripts/colab/run_alphaearth_tailgap_final_colab.py` | `configs/tailgap/alphaearth.yaml` |
 
 The stages are preparation -> embeddings/predictions -> normalized audit table
 -> support/preflight -> formal audit -> tables/figures. Reuse completed stage

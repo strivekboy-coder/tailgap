@@ -30,7 +30,7 @@ def _csv_floats(value: str) -> tuple[float, ...]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Final DOFAv2 train/calibrate/test fMoW-Sentinel GeoBWER campaign.")
+    parser = argparse.ArgumentParser(description="Final DOFAv2 train/calibrate/test fMoW-Sentinel Tailgap campaign.")
     parser.add_argument("--metadata-csv", type=Path, required=True)
     parser.add_argument("--data-root", type=Path, required=True)
     parser.add_argument("--model-config", type=Path, required=True)
@@ -42,7 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="Drive mirror for embeddings/probe/formal outputs; keep --output-dir on local /content.",
     )
-    parser.add_argument("--protocol", type=Path, default=PROJECT_ROOT / "configs/geobwer/fmow_sentinel.yaml")
+    parser.add_argument("--protocol", type=Path, default=PROJECT_ROOT / "configs/tailgap/fmow_sentinel.yaml")
     parser.add_argument("--calibration-split", default="calibration")
     parser.add_argument("--test-split", default="test")
     parser.add_argument("--batch-size", type=int, default=16)
@@ -76,7 +76,7 @@ def main() -> None:
             model_config=args.model_config,
             output_dir=args.output_dir,
             persistent_output_dir=args.persistent_output_dir,
-            geobwer_protocol=args.protocol,
+            tailgap_protocol=args.protocol,
             model_repo_path=args.dofa_repo,
             model_checkpoint_path=args.checkpoint,
             calibration_split=args.calibration_split,

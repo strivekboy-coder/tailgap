@@ -9,7 +9,7 @@ from typing import Any, Mapping, Sequence
 import yaml
 
 
-REGISTRY_SCHEMA = "geobwer.canonical_evidence_registry.v1"
+REGISTRY_SCHEMA = "tailgap.canonical_evidence_registry.v1"
 ALLOWED_STATUSES = {
     "canonical_source",
     "canonical_derived",

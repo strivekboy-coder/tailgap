@@ -12,7 +12,7 @@ from rsfm_fairness_audit.evidence_rebuild_v060 import (
     run_fmow_same_seed_paired_v12,
     run_reben_labelwise_sensitivity,
     run_reben_fixed_universe_v12,
-    run_sen1_event_geobwer,
+    run_sen1_event_tailgap,
 )
 
 
@@ -62,7 +62,7 @@ def test_reben_v12_refuses_old_two_cluster_support_as_formal() -> None:
     tmp_path = _workspace_case()
     metrics = tmp_path / "metrics.csv"
     _write(metrics, [{"run_id":"m","family":"f","mode":"s1","seed":"42",
-        "deployment_mean_risk":"0.2","tail_risk":"0.4","geobwer":"0.2"}])
+        "deployment_mean_risk":"0.2","tail_risk":"0.4","tailgap":"0.2"}])
     support = tmp_path / "support.json"
     support.write_text(json.dumps({"fixed_countries":["A","B"],"support_rows":[
         {"country":"A","cluster_count":7},{"country":"B","cluster_count":2}]}))
@@ -82,7 +82,7 @@ def test_sen1_event_profile_is_descriptive_and_separates_splits() -> None:
         {"model":"m","split":"combined_heldout","event_id":"A","mean_chip_iou_risk":"0.2"},
         {"model":"m","split":"combined_heldout","event_id":"Bolivia","mean_chip_iou_risk":"0.9"},
     ])
-    paths = run_sen1_event_geobwer(event_metrics=source, output_dir=tmp_path / "out", betas=(0.1,))
+    paths = run_sen1_event_tailgap(event_metrics=source, output_dir=tmp_path / "out", betas=(0.1,))
     rows = list(csv.DictReader(paths["profile"].open()))
     assert {row["split"] for row in rows} == {"standard_test", "combined_heldout"}
     assert all(row["evidence_status"] == "descriptive_only" for row in rows)
@@ -123,7 +123,7 @@ def test_reben_labelwise_uses_frozen_thresholds_without_test_selection() -> None
         probabilities=probabilities, targets=targets, class_names=np.asarray(["x", "y"]),
         thresholds=np.asarray([.5, .5], dtype=np.float32), threshold=np.asarray([.5, .5], dtype=np.float32))
     metrics = tmp_path / "metrics.csv"
-    _write(metrics, [{"run_id": "croma__s1__seed_42", "geobwer": "0.1"}])
+    _write(metrics, [{"run_id": "croma__s1__seed_42", "tailgap": "0.1"}])
     paths = run_reben_labelwise_sensitivity(probability_dir=bundles, unified_metrics=metrics,
         output_dir=tmp_path / "out", expected_runs=1, expected_samples=4, expected_labels=2, betas=(.1,))
     rows = list(csv.DictReader(paths["labelwise"].open()))

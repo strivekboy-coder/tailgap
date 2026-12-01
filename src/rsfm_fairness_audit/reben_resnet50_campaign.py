@@ -26,8 +26,8 @@ from rsfm_fairness_audit.formal_outputs import (
     file_sha256,
     write_multilabel_bundle,
 )
-from rsfm_fairness_audit.geobwer import audit_rows
-from rsfm_fairness_audit.geobwer_extensions import run_multilabel_uncertainty_suite
+from rsfm_fairness_audit.tailgap import audit_rows
+from rsfm_fairness_audit.tailgap_extensions import run_multilabel_uncertainty_suite
 from rsfm_fairness_audit.io import read_csv_rows, write_csv
 from rsfm_fairness_audit.persistent_cache import hydrate_output, persist_output
 from rsfm_fairness_audit.probe_selection import group_disjoint_inner_split
@@ -78,7 +78,7 @@ class RebenResNet50Config:
     output_dir: Path
     persistent_output_dir: Path | None = None
     metadata_snow_cloud_parquet: Path | None = None
-    geobwer_protocol: Path = Path("configs/geobwer/reben.yaml")
+    tailgap_protocol: Path = Path("configs/tailgap/reben.yaml")
     sensor_modes: tuple[str, ...] = SENSOR_MODES
     seeds: tuple[int, ...] = (42, 73, 101)
     max_epochs: int = 30
@@ -203,7 +203,7 @@ def _required_seed_artifacts(run_dir: Path) -> dict[str, Path]:
         "calibration_manifest": run_dir / "calibration_manifest.json",
         "run_manifest": run_dir / "run_manifest.json",
         "metrics_summary": run_dir / "metrics_summary.csv",
-        "geobwer_summary": run_dir / "geobwer" / "geobwer_summary.csv",
+        "tailgap_summary": run_dir / "tailgap" / "tailgap_summary.csv",
         "uncertainty_summary": run_dir
         / "uncertainty_extensions"
         / "uncertainty_summary.csv",
@@ -354,7 +354,7 @@ def _build_seed_completion_contract(
         protocol=protocol,
     )
     return {
-        "schema": "geobwer.reben.resnet50_seed_completion.v1",
+        "schema": "tailgap.reben.resnet50_seed_completion.v1",
         "complete": True,
         "formal_evidence": True,
         "sensor_mode": mode,
@@ -447,7 +447,7 @@ def _validate_seed_completion_contract(
         protocol=protocol,
     )
     if (
-        contract.get("schema") != "geobwer.reben.resnet50_seed_completion.v1"
+        contract.get("schema") != "tailgap.reben.resnet50_seed_completion.v1"
         or contract.get("complete") is not True
         or contract.get("formal_evidence") is not True
         or str(contract.get("sensor_mode")) != mode
@@ -484,7 +484,7 @@ def _validate_seed_completion_contract(
     return True, "complete", {
         "formal_audit_table": required["formal_audit_table"],
         "formal_manifest": required["formal_output_manifest"],
-        "geobwer_summary": required["geobwer_summary"],
+        "tailgap_summary": required["tailgap_summary"],
         "uncertainty_summary": required["uncertainty_summary"],
         "run_manifest": required["run_manifest"],
         "completion_contract": path,
@@ -572,7 +572,7 @@ def select_reben_diagnostic_indices(
         else "insufficient_selection_groups"
     )
     diagnostics = {
-        "schema": "geobwer.reben.diagnostic_sampling.v1",
+        "schema": "tailgap.reben.diagnostic_sampling.v1",
         "formal_evidence": False,
         "strategy": "deterministic_group_then_multilabel_coverage",
         "split": str(split),
@@ -776,7 +776,7 @@ def compute_reben_train_contract(
     negatives = count - positives
     pos_weight = negatives / np.maximum(positives, 1)
     contract = {
-        "schema": "geobwer.reben.supervised_train_contract.v1",
+        "schema": "tailgap.reben.supervised_train_contract.v1",
         "selection_split": "official_train",
         "test_rows_used": False,
         "sensor_mode": mode,
@@ -820,7 +820,7 @@ def _preflight_cache_payload(
         sample_digest.update(b"\0")
     sampling = getattr(dataset, "diagnostic_sampling", None)
     payload = {
-        "schema": "geobwer.reben.supervised_preflight_cache.v2",
+        "schema": "tailgap.reben.supervised_preflight_cache.v2",
         "lmdb_identity": reben_lmdb_identity(lmdb_path),
         "metadata_parquet_sha256": file_sha256(config.metadata_parquet),
         "metadata_snow_cloud_parquet_sha256": (
@@ -1325,7 +1325,7 @@ def _formalize_seed(
     calibration_manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.reben.supervised_calibration.v1",
+                "schema": "tailgap.reben.supervised_calibration.v1",
                 "split_role": "calibration",
                 "split": "validation",
                 "test_rows_used": False,
@@ -1371,7 +1371,7 @@ def _formalize_seed(
         split_role="evaluation",
     )
     rows = read_csv_rows(bundle.audit_table)
-    geobwer = audit_rows(
+    tailgap = audit_rows(
         rows,
         group_columns=("country",),
         protocol=protocol,
@@ -1382,7 +1382,7 @@ def _formalize_seed(
         require_probabilities=True,
         n_bootstrap=config.audit_bootstrap,
         seed=seed,
-    ).to_report(output_dir / "geobwer")
+    ).to_report(output_dir / "tailgap")
     uncertainty = run_multilabel_uncertainty_suite(
         calibration_path,
         bundle.output_dir,
@@ -1408,13 +1408,13 @@ def _formalize_seed(
     manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.reben.resnet50_supervised_seed.v1",
+                "schema": "tailgap.reben.resnet50_supervised_seed.v1",
                 "sensor_mode": mode,
                 "seed": seed,
                 "checkpoint": str(fit["checkpoint"]),
                 "formal_output_manifest": str(bundle.manifest),
                 "calibration_manifest": str(calibration_manifest),
-                "geobwer": {key: str(value) for key, value in geobwer.items()},
+                "tailgap": {key: str(value) for key, value in tailgap.items()},
                 "uncertainty": {key: str(value) for key, value in uncertainty.items()},
                 "metrics": summary,
                 "training_history": fit["history"],
@@ -1432,7 +1432,7 @@ def _formalize_seed(
     return {
         "formal_audit_table": bundle.audit_table,
         "formal_manifest": bundle.manifest,
-        "geobwer_summary": geobwer["summary"],
+        "tailgap_summary": tailgap["summary"],
         "uncertainty_summary": uncertainty["summary"],
         "run_manifest": manifest,
         "audit_seconds": audit_seconds,
@@ -1443,7 +1443,7 @@ def run_reben_resnet50_campaign(config: RebenResNet50Config) -> dict[str, Any]:
     hydrate_output(config.output_dir, config.persistent_output_dir)
     output = config.output_dir
     output.mkdir(parents=True, exist_ok=True)
-    protocol = BWERProtocol.from_mapping(load_yaml(config.geobwer_protocol))
+    protocol = BWERProtocol.from_mapping(load_yaml(config.tailgap_protocol))
     runs: dict[str, Any] = {}
     robustness_rows: list[dict[str, Any]] = []
     completed: dict[tuple[str, int], dict[str, Path]] = {}
@@ -1521,7 +1521,7 @@ def run_reben_resnet50_campaign(config: RebenResNet50Config) -> dict[str, Any]:
                 diagnostic.write_text(
                     json.dumps(
                         {
-                            "schema": "geobwer.reben.resnet50_diagnostic.v2",
+                            "schema": "tailgap.reben.resnet50_diagnostic.v2",
                             "formal_evidence": False,
                             "status": "not_run_insufficient_diagnostic_support",
                             "reason": str(exc),
@@ -1581,7 +1581,7 @@ def run_reben_resnet50_campaign(config: RebenResNet50Config) -> dict[str, Any]:
                 diagnostic.write_text(
                     json.dumps(
                         {
-                            "schema": "geobwer.reben.resnet50_diagnostic.v2",
+                            "schema": "tailgap.reben.resnet50_diagnostic.v2",
                             "formal_evidence": False,
                             "status": "completed",
                             "reason": "explicit_bounded_real_gpu_smoke",
@@ -1624,7 +1624,7 @@ def run_reben_resnet50_campaign(config: RebenResNet50Config) -> dict[str, Any]:
                 timing_path.write_text(
                     json.dumps(
                         {
-                            "schema": "geobwer.reben.resnet50_stage_timings.v1",
+                            "schema": "tailgap.reben.resnet50_stage_timings.v1",
                             "sensor_mode": mode,
                             "seed": seed,
                             "data_loading": _data_loading_config(config),
@@ -1688,7 +1688,7 @@ def run_reben_resnet50_campaign(config: RebenResNet50Config) -> dict[str, Any]:
                 timing_path.write_text(
                     json.dumps(
                         {
-                            "schema": "geobwer.reben.resnet50_stage_timings.v1",
+                            "schema": "tailgap.reben.resnet50_stage_timings.v1",
                             "sensor_mode": mode,
                             "seed": seed,
                             "data_loading": _data_loading_config(config),
@@ -1724,7 +1724,7 @@ def run_reben_resnet50_campaign(config: RebenResNet50Config) -> dict[str, Any]:
     manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.reben.resnet50_supervised_panel.v1",
+                "schema": "tailgap.reben.resnet50_supervised_panel.v1",
                 "formal_evidence": config.diagnostic_max_samples is None,
                 "design": "supervised_resnet50_x_s1_s2_fusion_x_seed",
                 "config": asdict(config),

@@ -143,15 +143,15 @@ def test_reben_country_label_delta_is_aggregated_within_seed(tmp_path: Path) -> 
     assert (tmp_path / "atlas" / "atlas_reben_terramind_country_label_burden.png").is_file()
 
 
-def test_alphaearth_discovery_selects_formal_sample_table_not_geobwer_aggregates(tmp_path: Path) -> None:
-    root = tmp_path / "alphaearth_geobwer_spatial_v2"
-    _write(root / "geobwer_raw" / "geobwer_by_group.csv", [
+def test_alphaearth_discovery_selects_formal_sample_table_not_tailgap_aggregates(tmp_path: Path) -> None:
+    root = tmp_path / "alphaearth_tailgap_spatial_v2"
+    _write(root / "tailgap_raw" / "tailgap_by_group.csv", [
         {"axis": "spatial_block_id", "group": "block_a", "risk": .4, "support": 20},
     ])
-    _write(root / "geobwer_raw" / "geobwer_profile.csv", [
+    _write(root / "tailgap_raw" / "tailgap_profile.csv", [
         {"axis": "spatial_block_id", "mean_risk": .2, "tail_risk": .4, "bwer": .2},
     ])
-    _write(root / "geobwer_raw" / "geobwer_summary.csv", [
+    _write(root / "tailgap_raw" / "tailgap_summary.csv", [
         {"axis": "spatial_block_id", "mean_risk": .2, "tail_risk": .4, "bwer": .2},
     ])
     formal = root / "formal_outputs" / "formal_audit_table.csv"
@@ -172,7 +172,7 @@ def test_alphaearth_discovery_rejects_aggregate_only_root(tmp_path: Path) -> Non
     import pytest
 
     root = tmp_path / "aggregates_only"
-    _write(root / "geobwer_raw" / "geobwer_by_group.csv", [
+    _write(root / "tailgap_raw" / "tailgap_by_group.csv", [
         {"axis": "spatial_block_id", "group": "block_a", "risk": .4, "support": 20},
     ])
     with pytest.raises(ValueError, match="aggregate_only_tables"):

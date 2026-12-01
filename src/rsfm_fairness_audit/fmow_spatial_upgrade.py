@@ -336,7 +336,7 @@ def derive_legacy_dofa_calibration(
     manifest_path.write_text(
         json.dumps(
             {
-                "schema": "geobwer.fmow.legacy_dofa_calibration_derivation.v1",
+                "schema": "tailgap.fmow.legacy_dofa_calibration_derivation.v1",
                 "formal_evidence": True,
                 "seed": int(seed),
                 "sample_count": len(metadata_ids),
@@ -426,7 +426,7 @@ def write_completion_contract(
     contract.write_text(
         json.dumps(
             {
-                "schema": "geobwer.fmow.dofav2_spatial_upgrade_completion.v1",
+                "schema": "tailgap.fmow.dofav2_spatial_upgrade_completion.v1",
                 "formal_evidence": True,
                 "seed": int(seed),
                 "completion_signature": completion_signature(signature_payload),

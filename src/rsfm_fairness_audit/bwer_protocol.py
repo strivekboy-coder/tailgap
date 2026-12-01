@@ -10,8 +10,8 @@ from typing import Any, Mapping
 from rsfm_fairness_audit.risk_spec import RiskSpec
 
 
-METRIC_VERSION = "geobwer_fractional_1.1"
-CERTIFICATION_VERSION = "geobwer_certification_1.2"
+METRIC_VERSION = "tailgap_fractional_1.1"
+CERTIFICATION_VERSION = "tailgap_certification_1.2"
 
 
 class Validity(str, Enum):
@@ -46,7 +46,7 @@ class EvidenceStatus(str, Enum):
 
 @dataclass(frozen=True)
 class BWERProtocol:
-    """Versioned estimand and inference contract for a GeoBWER audit."""
+    """Versioned estimand and inference contract for a Tailgap audit."""
 
     beta: float = 0.10
     beta_profile: tuple[float, ...] = (0.05, 0.10, 0.20, 0.30)

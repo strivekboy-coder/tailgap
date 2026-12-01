@@ -19,7 +19,7 @@ def _result(root: Path, *, delta_geo: float, ppr: float, signature: str) -> None
     (root / "paired_shift_result_audit.json").write_text(json.dumps({"status": "pass"}), encoding="utf-8")
     _write_csv(root / "paired_shift_delta_seed_panel.csv", [{
         "seed": 42, "delta_mean_risk": .2, "delta_tail_risk": .25,
-        "delta_geobwer": delta_geo, "tail_acceleration": delta_geo,
+        "delta_tailgap": delta_geo, "tail_acceleration": delta_geo,
     }])
     _write_csv(root / "paired_probability_seed_summary.csv", [{
         "seed": 42, "mean_delta_auroc": -.3, "mean_delta_ap": -.4,

@@ -9,7 +9,7 @@ from rsfm_fairness_audit.bwer_protocol import BWERProtocol
 from rsfm_fairness_audit.bwer_core import normalize_deployment_weights
 
 
-ESTIMAND_IDENTITY_VERSION = "geobwer_estimand_identity_v1"
+ESTIMAND_IDENTITY_VERSION = "tailgap_estimand_identity_v1"
 
 
 def _hash_json(value: Any) -> str:

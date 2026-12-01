@@ -13,8 +13,8 @@ from rsfm_fairness_audit.formal_outputs import file_sha256
 SOURCE_VERSION = "0.4.27"
 SOURCE_COMMIT = "2ef26b2e1d1951910666f19b910b597834bb3d16"
 TARGET_VERSION = "0.4.28"
-SOURCE_RUN_SCHEMA = "geobwer.sen1floods11.supervised_resnet34_unet.v5"
-CARRY_FORWARD_SCHEMA = "geobwer.sen1floods11.amp_carry_forward.v1"
+SOURCE_RUN_SCHEMA = "tailgap.sen1floods11.supervised_resnet34_unet.v5"
+CARRY_FORWARD_SCHEMA = "tailgap.sen1floods11.amp_carry_forward.v1"
 EXPECTED_SPLIT_COUNTS = {
     "validation": 89,
     "test": 90,

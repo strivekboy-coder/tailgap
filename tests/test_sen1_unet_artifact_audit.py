@@ -80,7 +80,7 @@ def _make_export(
     _write_json(
         binding_path,
         {
-            "schema": "geobwer.sen1floods11.input_quality_binding.v1",
+            "schema": "tailgap.sen1floods11.input_quality_binding.v1",
             "split": split,
             "split_role": "standard_test" if split == "test" else split,
             "sensor_mode": mode,
@@ -94,7 +94,7 @@ def _make_export(
     )
     support_path = export / "support_contract.json"
     support = {
-        "schema": "geobwer.sen1floods11.probability_support.v1",
+        "schema": "tailgap.sen1floods11.probability_support.v1",
         "split": split,
         "sensor_mode": mode,
         "input_quality_binding": str(binding_path),
@@ -134,7 +134,7 @@ def _build_panel(root: Path, *, overflow: bool = True) -> Path:
         _write_json(
             normalization_path,
             {
-                "schema": "geobwer.sen1floods11.train_normalization.v4",
+                "schema": "tailgap.sen1floods11.train_normalization.v4",
                 "sensor_mode": mode,
                 "selection_split": "official_train",
                 "test_rows_used": False,
@@ -150,7 +150,7 @@ def _build_panel(root: Path, *, overflow: bool = True) -> Path:
         _write_json(
             quality_path,
             {
-                "schema": "geobwer.sen1floods11.input_quality.v2",
+                "schema": "tailgap.sen1floods11.input_quality.v2",
                 "sensor_mode": mode,
                 "imputation_policy": IMPUTATION_POLICY,
                 "normalization_sha256": file_sha256(normalization_path),
@@ -233,7 +233,7 @@ def _build_panel(root: Path, *, overflow: bool = True) -> Path:
                 )
             journal = run / "amp_overflow_journal.json"
             manifest = {
-                "schema": "geobwer.sen1floods11.supervised_resnet34_unet.v6",
+                "schema": "tailgap.sen1floods11.supervised_resnet34_unet.v6",
                 "package_version": TEST_EXPECTATION.version,
                 "code_commit": TEST_EXPECTATION.commit,
                 "formal_evidence": True,
@@ -290,7 +290,7 @@ def _build_panel(root: Path, *, overflow: bool = True) -> Path:
     _write_json(
         root / "campaign_manifest.json",
         {
-            "schema": "geobwer.sen1floods11.supervised_panel.v6",
+            "schema": "tailgap.sen1floods11.supervised_panel.v6",
             "package_version": TEST_EXPECTATION.version,
             "code_commit": TEST_EXPECTATION.commit,
             "formal_evidence": True,
@@ -388,7 +388,7 @@ def test_accepts_only_cryptographically_bound_carry_forward(tmp_path: Path) -> N
     run_manifest = json.loads(run_manifest_path.read_text(encoding="utf-8"))
     run_manifest.update(
         {
-            "schema": "geobwer.sen1floods11.supervised_resnet34_unet.v5",
+            "schema": "tailgap.sen1floods11.supervised_resnet34_unet.v5",
             "package_version": SOURCE_VERSION,
             "code_commit": SOURCE_COMMIT,
         }
@@ -396,7 +396,7 @@ def test_accepts_only_cryptographically_bound_carry_forward(tmp_path: Path) -> N
     _write_json(run_manifest_path, run_manifest)
     carry_path = tmp_path / "migration" / "carry_forward.json"
     carry = {
-        "schema": "geobwer.sen1floods11.amp_carry_forward.v1",
+        "schema": "tailgap.sen1floods11.amp_carry_forward.v1",
         "status": "validated",
         "source_version": SOURCE_VERSION,
         "source_commit": SOURCE_COMMIT,

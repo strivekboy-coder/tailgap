@@ -12,7 +12,7 @@ import numpy as np
 from rsfm_fairness_audit.io import ensure_dir, write_csv
 
 
-SCHEMA = "geobwer.paired_cross_model_review.v1"
+SCHEMA = "tailgap.paired_cross_model_review.v1"
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
@@ -51,7 +51,7 @@ def read_paired_result(model: str, root: str | Path) -> dict[str, Any]:
     metrics = {
         "delta_mean_risk": np.mean([_number(r, "delta_mean_risk") for r in deltas]),
         "delta_tail_risk": np.mean([_number(r, "delta_tail_risk") for r in deltas]),
-        "delta_geobwer": np.mean([_number(r, "delta_geobwer") for r in deltas]),
+        "delta_tailgap": np.mean([_number(r, "delta_tailgap") for r in deltas]),
         "tail_acceleration": np.mean([_number(r, "tail_acceleration") for r in deltas]),
         "delta_auroc": np.mean([_number(r, "mean_delta_auroc") for r in seed_diagnostics]),
         "delta_ap": np.mean([_number(r, "mean_delta_ap", "delta_macro_ap") for r in seed_diagnostics]),
@@ -117,8 +117,8 @@ def compare_paired_results(results: list[dict[str, Any]]) -> dict[str, Any]:
         label_rows.append(row)
     opposite = sum(bool(row["opposite_score_transport_direction"]) for row in label_rows)
     signature_difference = sum(bool(row["different_modal_signature"]) for row in label_rows)
-    geobwer_span = max(row["delta_geobwer"] for row in summaries) - min(row["delta_geobwer"] for row in summaries)
-    support = bool(opposite > 0 and signature_difference > 0 and geobwer_span >= 0.02)
+    tailgap_span = max(row["delta_tailgap"] for row in summaries) - min(row["delta_tailgap"] for row in summaries)
+    support = bool(opposite > 0 and signature_difference > 0 and tailgap_span >= 0.02)
     return {
         "schema": SCHEMA,
         "status": "pass",
@@ -131,7 +131,7 @@ def compare_paired_results(results: list[dict[str, Any]]) -> dict[str, Any]:
             "supported": support,
             "opposite_score_transport_label_count": opposite,
             "different_modal_signature_label_count": signature_difference,
-            "delta_geobwer_between_model_span": geobwer_span,
+            "delta_tailgap_between_model_span": tailgap_span,
             "scope": "operational frozen-head diagnostic; not causal encoder attribution",
         },
     }
@@ -146,8 +146,8 @@ def _plot(comparison: Mapping[str, Any], output: Path) -> list[Path]:
     summaries = comparison["model_summaries"]
     models = [row["model"] for row in summaries]
     colors = ["#0072B2", "#D55E00", "#009E73", "#CC79A7"][:len(models)]
-    metrics = ["delta_mean_risk", "delta_tail_risk", "delta_geobwer", "tail_acceleration", "delta_auroc", "delta_ap"]
-    labels = ["Δ mean risk", "Δ tail risk", "Δ GeoBWER", "Tail acceleration", "Δ AUROC", "Δ AP"]
+    metrics = ["delta_mean_risk", "delta_tail_risk", "delta_tailgap", "tail_acceleration", "delta_auroc", "delta_ap"]
+    labels = ["Δ mean risk", "Δ tail risk", "Δ Tailgap", "Tail acceleration", "Δ AUROC", "Δ AP"]
     fig, axes = plt.subplots(2, 3, figsize=(9.2, 5.6))
     for ax, metric, label in zip(axes.flat, metrics, labels):
         values = [float(row[metric]) for row in summaries]

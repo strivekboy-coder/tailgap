@@ -10,11 +10,11 @@ import numpy as np
 
 from rsfm_fairness_audit.bwer_inference import PairedBWERComparison
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol, Validity
-from rsfm_fairness_audit.geobwer import audit_rows, compare
+from rsfm_fairness_audit.tailgap import audit_rows, compare
 from rsfm_fairness_audit.io import ensure_dir, read_csv_rows, write_csv
 
 
-class GeoBWERPanelError(RuntimeError):
+class TailgapPanelError(RuntimeError):
     """Raised when model outputs cannot support a paired common-unit panel."""
 
 
@@ -37,9 +37,9 @@ def _rows_by_unit(
     for source in rows:
         unit = str(source.get(unit_column, "")).strip()
         if not unit:
-            raise GeoBWERPanelError(f"{model_name}: missing {unit_column}.")
+            raise TailgapPanelError(f"{model_name}: missing {unit_column}.")
         if unit in output:
-            raise GeoBWERPanelError(f"{model_name}: duplicate {unit_column}={unit!r}.")
+            raise TailgapPanelError(f"{model_name}: duplicate {unit_column}={unit!r}.")
         output[unit] = dict(source)
     return output
 
@@ -51,7 +51,7 @@ def _native_comparison(value: PairedBWERComparison) -> dict[str, Any]:
     return payload
 
 
-def run_geobwer_model_panel(
+def run_tailgap_model_panel(
     model_tables: Mapping[str, str | Path],
     output_dir: str | Path,
     *,
@@ -67,13 +67,13 @@ def run_geobwer_model_panel(
     """Compare two or more models on exactly the same deployment units.
 
     The panel reports both sample-weighted mean risk and equal-deployment
-    GeoBWER.  All paired intervals are calculated only after intersecting
+    Tailgap.  All paired intervals are calculated only after intersecting
     physical units and verifying that their slice and dependence-cluster labels
     agree across models.
     """
 
     if len(model_tables) < 2:
-        raise GeoBWERPanelError("At least two model tables are required.")
+        raise TailgapPanelError("At least two model tables are required.")
     axis = group_column or protocol.group_variable
     unit = unit_column or protocol.independent_unit_column
     cluster = cluster_column or (
@@ -91,18 +91,18 @@ def run_geobwer_model_panel(
             str(row.get("dataset_signature", "")) for row in rows if str(row.get("dataset_signature", ""))
         }
         if len(dataset_signatures[str(model_name)]) != 1:
-            raise GeoBWERPanelError(
+            raise TailgapPanelError(
                 f"{model_name}: formal comparison requires exactly one non-empty dataset_signature."
             )
     signature_values = {next(iter(values)) for values in dataset_signatures.values()}
     if len(signature_values) != 1:
-        raise GeoBWERPanelError(
+        raise TailgapPanelError(
             "Models do not share one model-independent dataset signature. Regenerate portable dataset lineage "
             "from semantic identifiers and content hashes, not model-specific output paths."
         )
     common_units = tuple(sorted(set.intersection(*(set(rows) for rows in loaded.values()))))
     if len(common_units) < 2:
-        raise GeoBWERPanelError("Fewer than two physical units are common to every model.")
+        raise TailgapPanelError("Fewer than two physical units are common to every model.")
     reference_model = next(iter(loaded))
     for sample in common_units:
         reference = loaded[reference_model][sample]
@@ -126,14 +126,14 @@ def run_geobwer_model_panel(
                 if column not in reference and column not in candidate:
                     continue
                 if str(candidate.get(column, "")) != str(reference.get(column, "")):
-                    raise GeoBWERPanelError(
+                    raise TailgapPanelError(
                         f"Common-unit metadata drift for unit={sample!r}, column={column!r}, model={model_name!r}."
                     )
     common_fraction = {
         model: len(common_units) / total for model, total in total_units.items()
     }
     if min(common_fraction.values()) < 0.95:
-        raise GeoBWERPanelError(
+        raise TailgapPanelError(
             f"Common support retains less than 95% for at least one model: {common_fraction}. "
             "Repair prediction completeness instead of comparing selective supports."
         )
@@ -156,8 +156,8 @@ def run_geobwer_model_panel(
         )
         result = audit.axes[0]
         if result.point is None or result.validity not in {Validity.VALID, Validity.DESCRIPTIVE_ONLY}:
-            raise GeoBWERPanelError(
-                f"{model_name}: common-support GeoBWER is not estimable ({result.validity.value}: {result.message})."
+            raise TailgapPanelError(
+                f"{model_name}: common-support Tailgap is not estimable ({result.validity.value}: {result.message})."
             )
         audits[model_name] = result
         risks = np.asarray([float(row[loss_column]) for row in rows], dtype=float)
@@ -169,9 +169,9 @@ def run_geobwer_model_panel(
                 "sample_mean_risk": float(np.mean(risks)),
                 "deployment_mean_risk": result.point.mean_risk,
                 "tail_risk": result.point.tail_risk,
-                "geobwer": result.point.bwer,
-                "geobwer_ci_low": "" if result.certified is None else result.certified.ci_low,
-                "geobwer_ci_high": "" if result.certified is None else result.certified.ci_high,
+                "tailgap": result.point.bwer,
+                "tailgap_ci_low": "" if result.certified is None else result.certified.ci_low,
+                "tailgap_ci_high": "" if result.certified is None else result.certified.ci_high,
                 "validity": result.validity.value,
                 "protocol_hash": protocol.signature,
             }
@@ -197,15 +197,15 @@ def run_geobwer_model_panel(
         for left, right in comparison_pairs:
             pair = (str(left), str(right))
             if pair[0] == pair[1] or pair[0] not in loaded or pair[1] not in loaded:
-                raise GeoBWERPanelError(f"Invalid pre-specified comparison pair: {pair}.")
+                raise TailgapPanelError(f"Invalid pre-specified comparison pair: {pair}.")
             identity = frozenset(pair)
             if identity in seen_pairs:
-                raise GeoBWERPanelError(f"Duplicate pre-specified comparison pair: {pair}.")
+                raise TailgapPanelError(f"Duplicate pre-specified comparison pair: {pair}.")
             seen_pairs.add(identity)
             normalized_pairs.append(pair)
         pairs = tuple(normalized_pairs)
         if not pairs:
-            raise GeoBWERPanelError("comparison_pairs cannot be empty when supplied.")
+            raise TailgapPanelError("comparison_pairs cannot be empty when supplied.")
     familywise_alpha = 1.0 - protocol.confidence_level
     pairwise_confidence = 1.0 - familywise_alpha / len(pairs)
     pairwise_protocol = replace(protocol, confidence_level=pairwise_confidence)
@@ -240,7 +240,7 @@ def run_geobwer_model_panel(
 
     output = ensure_dir(output_dir)
     summary_path = output / "model_panel_summary.csv"
-    pairwise_path = output / "paired_geobwer_comparisons.csv"
+    pairwise_path = output / "paired_tailgap_comparisons.csv"
     support_path = output / "common_support.json"
     report_path = output / "model_panel_report.md"
     write_csv(summary_path, summaries)
@@ -248,7 +248,7 @@ def run_geobwer_model_panel(
     support_path.write_text(
         json.dumps(
             {
-                "schema": "geobwer.model_panel_common_support.v1",
+                "schema": "tailgap.model_panel_common_support.v1",
                 "protocol_hash": protocol.signature,
                 "group_column": axis,
                 "unit_column": unit,
@@ -267,7 +267,7 @@ def run_geobwer_model_panel(
     report_path.write_text(
         "\n".join(
             [
-                "# GeoBWER Common-Unit Model Panel",
+                "# Tailgap Common-Unit Model Panel",
                 "",
                 f"- Common physical units: {len(common_units)}",
                 f"- Slice axis: `{axis}`",
@@ -286,4 +286,4 @@ def run_geobwer_model_panel(
     return ModelPanelArtifacts(output, summary_path, pairwise_path, support_path, report_path)
 
 
-__all__ = ["GeoBWERPanelError", "ModelPanelArtifacts", "run_geobwer_model_panel"]
+__all__ = ["TailgapPanelError", "ModelPanelArtifacts", "run_tailgap_model_panel"]

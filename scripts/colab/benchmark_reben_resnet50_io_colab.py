@@ -124,7 +124,7 @@ def main() -> None:
     args.output.write_text(
         json.dumps(
             {
-                "schema": "geobwer.reben.loader_benchmark_suite.v1",
+                "schema": "tailgap.reben.loader_benchmark_suite.v1",
                 "formal_evidence": False,
                 "reports": reports,
             },

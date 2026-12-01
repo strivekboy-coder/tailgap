@@ -88,7 +88,7 @@ The command-line interface accepts the same audit tables and protocols:
 
 ```bash
 tailgap --help
-tailgap audit --audit-table data/audit.csv --protocol configs/geobwer/default.yaml --output-dir outputs/audit
+tailgap audit --audit-table data/audit.csv --protocol configs/tailgap/default.yaml --output-dir outputs/audit
 ```
 
 Run commands from the cloned repository root. `python -m tailgap` is equivalent

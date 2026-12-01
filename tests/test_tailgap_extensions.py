@@ -13,7 +13,7 @@ from rsfm_fairness_audit.formal_outputs import (
     write_multilabel_bundle,
     write_segmentation_bundle,
 )
-from rsfm_fairness_audit.geobwer_extensions import (
+from rsfm_fairness_audit.tailgap_extensions import (
     ExtensionAuditError,
     run_multiclass_spatial_upgrade,
     run_multiclass_uncertainty_suite,
@@ -52,7 +52,7 @@ def _test_root(name: str) -> Path:
     return path
 
 
-def test_multiclass_uncertainty_suite_runs_from_calibration_to_geobwer() -> None:
+def test_multiclass_uncertainty_suite_runs_from_calibration_to_tailgap() -> None:
     tmp_path = _test_root("multiclass_extensions")
     rng = np.random.default_rng(7)
     protocol = _protocol("multiclass", "zero_one_loss")
@@ -101,7 +101,7 @@ def test_multiclass_uncertainty_suite_runs_from_calibration_to_geobwer() -> None
     assert "tail_target_violation" in conformal_row
     selective_row = next(row for row in summary_rows if row["extension"] == "selective_080")
     assert "minimum_group_coverage" in selective_row
-    assert "selective_geobwer_identified" in selective_row
+    assert "selective_tailgap_identified" in selective_row
     shutil.rmtree(tmp_path)
 
 

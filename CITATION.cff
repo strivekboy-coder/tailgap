@@ -5,8 +5,7 @@ title: "Tailgap: Geospatial Deployment-Tail Risk Auditing"
 authors:
   - family-names: Zhong
     given-names: Weilun
-version: 0.6.3
-date-released: 2026-10-29
+version: 0.6.4
 license: MIT
 repository-code: "https://github.com/strivekboy-coder/tailgap"
 abstract: >-

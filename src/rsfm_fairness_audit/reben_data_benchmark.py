@@ -48,7 +48,7 @@ def benchmark_reben_loader_workers(
     """Benchmark worker counts and certify that their input streams agree.
 
     This is intentionally a bounded forward-only workload. It does not update
-    model weights, choose thresholds, or run GeoBWER.
+    model weights, choose thresholds, or run Tailgap.
     """
 
     if mode not in MODE_CHANNELS:
@@ -99,7 +99,7 @@ def benchmark_reben_loader_workers(
         checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
         torch.save(
             {
-                "schema": "geobwer.reben.loader_benchmark_reference.v1",
+                "schema": "tailgap.reben.loader_benchmark_reference.v1",
                 "formal_evidence": False,
                 "sensor_mode": mode,
                 "seed": seed,
@@ -313,7 +313,7 @@ def benchmark_reben_loader_workers(
         key=lambda row: int(row["num_workers"]),
     )
     return {
-        "schema": "geobwer.reben.loader_benchmark.v1",
+        "schema": "tailgap.reben.loader_benchmark.v1",
         "formal_evidence": False,
         "training_performed": False,
         "sensor_mode": mode,

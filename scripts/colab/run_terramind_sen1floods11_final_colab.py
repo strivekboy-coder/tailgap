@@ -30,8 +30,8 @@ from rsfm_fairness_audit.adapters.terramind import (  # noqa: E402
     validate_terramind_checkpoint,
 )
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol  # noqa: E402
-from rsfm_fairness_audit.geobwer_extensions import run_segmentation_uncertainty_suite  # noqa: E402
-from rsfm_fairness_audit.geobwer_panel import run_geobwer_model_panel  # noqa: E402
+from rsfm_fairness_audit.tailgap_extensions import run_segmentation_uncertainty_suite  # noqa: E402
+from rsfm_fairness_audit.tailgap_panel import run_tailgap_model_panel  # noqa: E402
 from rsfm_fairness_audit.persistent_cache import (  # noqa: E402
     copy_changed_tree,
     hydrate_output,
@@ -133,7 +133,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument("--metadata-csv", type=Path)
-    parser.add_argument("--protocol", type=Path, default=PROJECT_ROOT / "configs/geobwer/sen1floods11.yaml")
+    parser.add_argument("--protocol", type=Path, default=PROJECT_ROOT / "configs/tailgap/sen1floods11.yaml")
     parser.add_argument("--mode", action="append", choices=MODES, help="Repeat to restrict modes; default is all three.")
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--num-workers", type=int, default=8)
@@ -431,7 +431,7 @@ def _build_terramind_input_quality_contracts(
             for record in records[mode][split]
         ]
         payload = {
-            "schema": "geobwer.sen1floods11.terramind_input_quality.v1",
+            "schema": "tailgap.sen1floods11.terramind_input_quality.v1",
             "sensor_mode": mode,
             "imputation_policy": SEN1_IMPUTATION_POLICY,
             "normalization_source": "frozen_terramind_pretraining_statistics",
@@ -471,7 +471,7 @@ def _bind_input_quality(
     path.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.input_quality_binding.v1",
+                "schema": "tailgap.sen1floods11.input_quality_binding.v1",
                 "split": split,
                 "split_role": (
                     "standard_test" if split == "test" else split
@@ -540,13 +540,13 @@ def _audited_supervised_validation_exports(
     audit = json.loads(audit_json_path.read_text(encoding="utf-8"))
     if (
         campaign.get("schema")
-        != "geobwer.sen1floods11.supervised_panel.v6"
+        != "tailgap.sen1floods11.supervised_panel.v6"
         or campaign.get("formal_evidence") is not True
         or campaign.get("package_version") != "0.4.28"
         or campaign.get("code_commit")
         != "60cff004057c99799ae3c9523a0eab5de4070f59"
         or audit.get("schema")
-        != "geobwer.sen1floods11.unet_artifact_audit.v1"
+        != "tailgap.sen1floods11.unet_artifact_audit.v1"
         or audit.get("status") != "pass"
         or int(audit.get("model_count", -1)) != 9
         or audit.get("cross_model_sample_and_target_identity") != "exact"
@@ -615,7 +615,7 @@ def _validated_prithvi_validation_export(
     )
     if (
         manifest.get("schema")
-        != "geobwer.sen1floods11.prithvi_tl_probability_migration.v3"
+        != "tailgap.sen1floods11.prithvi_tl_probability_migration.v3"
         or manifest.get("formal_evidence") is not True
         or manifest.get("split_protocol")
         != "official_252_89_90_plus_15_bolivia_holdout"
@@ -826,7 +826,7 @@ def _fit_if_needed(
 ) -> Path | None:
     protocol_path = run_dir / "fit_protocol.json"
     current_protocol = {
-        "schema": "geobwer.terramind.fit_protocol.v2",
+        "schema": "tailgap.terramind.fit_protocol.v2",
         "config_sha256": file_sha256(config),
         "backbone_checkpoint_sha256": backbone_checkpoint_sha256,
         "backbone_revision": TERRAMIND_OFFICIAL_REVISION,
@@ -897,7 +897,7 @@ def _predict_if_needed(
     reuse_only: bool = False,
 ) -> None:
     prediction_protocol = {
-        "schema": "geobwer.sen1floods11.terramind_prediction_protocol.v1",
+        "schema": "tailgap.sen1floods11.terramind_prediction_protocol.v1",
         "config_sha256": file_sha256(config),
         "checkpoint_sha256": (
             file_sha256(checkpoint)
@@ -1350,7 +1350,7 @@ def main() -> None:
                 smoke_manifest.write_text(
                     json.dumps(
                         {
-                            "schema": "geobwer.sen1floods11.terramind_diagnostic.v3",
+                            "schema": "tailgap.sen1floods11.terramind_diagnostic.v3",
                             "formal_evidence": False,
                             "reason": "bounded_end_to_end_real_gpu_smoke",
                             "sensor_mode": mode,
@@ -1493,7 +1493,7 @@ def main() -> None:
         diagnostic_manifest.write_text(
             json.dumps(
                 {
-                    "schema": "geobwer.sen1floods11.terramind_panel_diagnostic.v2",
+                    "schema": "tailgap.sen1floods11.terramind_panel_diagnostic.v2",
                     "formal_evidence": False,
                     "reason": "bounded_end_to_end_real_gpu_smoke",
                     "modes": list(modes),
@@ -1565,7 +1565,7 @@ def main() -> None:
             json.dumps(
                 {
                     "schema": (
-                        "geobwer.sen1floods11."
+                        "tailgap.sen1floods11."
                         "terramind_calibration_invalid.v1"
                     ),
                     "status": "calibration_invalid",
@@ -1582,7 +1582,7 @@ def main() -> None:
                         "descriptive_test_and_bolivia_probability_export_only"
                     ),
                     "prohibited": [
-                        "scale_dependent_inferential_geobwer",
+                        "scale_dependent_inferential_tailgap",
                         "bootstrap_significance",
                         "model_panel_inference",
                     ],
@@ -1725,7 +1725,7 @@ def main() -> None:
                     json.dumps(
                         {
                             "schema": (
-                                "geobwer.sen1floods11."
+                                "tailgap.sen1floods11."
                                 "descriptive_split_panel.v1"
                             ),
                             "status": "descriptive_only",
@@ -1739,7 +1739,7 @@ def main() -> None:
                                 name: json.loads(path.read_text(encoding="utf-8"))
                                 for name, path in descriptive_paths.items()
                             },
-                            "inferential_geobwer_run": False,
+                            "inferential_tailgap_run": False,
                             "bootstrap_run": False,
                             "model_panel_inference_run": False,
                         },
@@ -1972,7 +1972,7 @@ def main() -> None:
         )
         completion_payload = {
             "schema": (
-                "geobwer.sen1floods11."
+                "tailgap.sen1floods11."
                 "terramind_descriptive_only_panel.v1"
             ),
             "status": "descriptive_only_complete",
@@ -1998,7 +1998,7 @@ def main() -> None:
                 else None
             ),
             "inference_disabled": {
-                "scale_dependent_geobwer": True,
+                "scale_dependent_tailgap": True,
                 "bootstrap_significance": True,
                 "model_panel": True,
             },
@@ -2030,7 +2030,7 @@ def main() -> None:
     if set(modes) == set(MODES):
         if panel_protocol is None:
             raise RuntimeError("Internal error: the Sen1 model-panel protocol was not resolved.")
-        run_geobwer_model_panel(
+        run_tailgap_model_panel(
             panel_tables,
             args.output_dir / "model_panel",
             protocol=panel_protocol,
@@ -2075,7 +2075,7 @@ def main() -> None:
         json.dumps(
             {
                 "schema": (
-                    "geobwer.sen1floods11.terramind_formal_panel.v1"
+                    "tailgap.sen1floods11.terramind_formal_panel.v1"
                 ),
                 "status": "complete",
                 "formal_evidence": True,

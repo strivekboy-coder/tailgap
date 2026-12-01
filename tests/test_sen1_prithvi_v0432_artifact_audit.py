@@ -80,7 +80,7 @@ def _fixture(tmp_path: Path, *, corrupt: bool = False) -> dict[str, Path]:
         )
     core = groups["train"] + groups["validation"] + groups["test"]
     gate = {
-        "schema": "geobwer.sen1floods11.prithvi_prepared_mask_gate.v1",
+        "schema": "tailgap.sen1floods11.prithvi_prepared_mask_gate.v1",
         "status": "pass",
         "mask_contract": {
             "shape": [224, 224],
@@ -123,7 +123,7 @@ def _fixture(tmp_path: Path, *, corrupt: bool = False) -> dict[str, Path]:
         for split in ("validation", "test", "bolivia_holdout")
     }
     manifest = {
-        "schema": "geobwer.sen1floods11.prithvi_tl_probability_migration.v3",
+        "schema": "tailgap.sen1floods11.prithvi_tl_probability_migration.v3",
         "formal_evidence": True,
         "split_protocol": "official_252_89_90_plus_15_bolivia_holdout",
         "train_count": 2,

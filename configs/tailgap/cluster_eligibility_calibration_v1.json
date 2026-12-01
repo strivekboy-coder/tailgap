@@ -1,5 +1,5 @@
 {
-  "schema": "geobwer.cluster_eligibility_calibration.v1",
+  "schema": "tailgap.cluster_eligibility_calibration.v1",
   "status": "frozen_reference_stress_calibration",
   "selected_min_clusters_per_group": 75,
   "calibration_signature": "bf3f976328dc202b00e38fa2436af155854991b0eee8a2a963621f928bbf19f9",

@@ -1,10 +1,10 @@
 {
-  "schema": "geobwer.fmow.superclass_taxonomy.v1",
+  "schema": "tailgap.fmow.superclass_taxonomy.v1",
   "taxonomy_id": "fmow_macro_functional_superclasses_v1",
   "title": "fMoW macro-functional superclass taxonomy",
   "status": "project_defined_preregistered_design_artifact",
   "expected_class_count": 62,
-  "construction_principle": "Classes are grouped by the primary functional domain of the depicted facility or land use. The mapping is defined without model predictions, losses, GeoBWER values, or support counts.",
+  "construction_principle": "Classes are grouped by the primary functional domain of the depicted facility or land use. The mapping is defined without model predictions, losses, Tailgap values, or support counts.",
   "interpretation": "Superclasses are an audit-resolution device and do not replace the original 62-class prediction task.",
   "superclasses": {
     "mobility_logistics": {

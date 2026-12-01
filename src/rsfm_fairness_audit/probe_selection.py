@@ -458,7 +458,7 @@ def fit_selected_multiclass_probe(
             class_names=np.asarray(classes, dtype=str),
         )
     manifest = {
-        "schema": "geobwer.multiclass_probe_selection.v1",
+        "schema": "tailgap.multiclass_probe_selection.v1",
         "seed": int(seed),
         "search_data": "outer_train_only_group_disjoint_inner_holdout",
         "outer_calibration_or_test_labels_used": False,

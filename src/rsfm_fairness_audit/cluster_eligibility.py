@@ -9,11 +9,11 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from rsfm_fairness_audit.bwer_inference import certify_geobwer_from_band, simultaneous_group_risk_band
+from rsfm_fairness_audit.bwer_inference import certify_tailgap_from_band, simultaneous_group_risk_band
 from rsfm_fairness_audit.bwer_protocol import Validity
 
 
-CLUSTER_ELIGIBILITY_VERSION = "geobwer_cluster_eligibility_v1"
+CLUSTER_ELIGIBILITY_VERSION = "tailgap_cluster_eligibility_v1"
 
 
 class ClusterEvidenceLevel(str, Enum):
@@ -173,7 +173,7 @@ def calibrate_cluster_eligibility_rule(
             lower, upper = dict(band.lower), dict(band.upper)
             coverage_count += int(all(lower[group] <= 0.5 <= upper[group] for group in lower))
             false_positive_count += int(
-                certify_geobwer_from_band(band, beta=0.10).lower_confidence_bound > 0.0
+                certify_tailgap_from_band(band, beta=0.10).lower_confidence_bound > 0.0
             )
         denominator = max(valid_count, 1)
         coverage_ci = _wilson(coverage_count, denominator)

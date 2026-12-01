@@ -105,7 +105,7 @@ def test_sensor_modes_change_only_the_controlled_modalities(mode, modalities):
     config = _build(mode)
     assert (
         config["data"]["class_path"]
-        == "rsfm_fairness_audit.terratorch_exports.GeoBWERSen1DataModule"
+        == "rsfm_fairness_audit.terratorch_exports.TailgapSen1DataModule"
     )
     assert config["data"]["init_args"]["modalities"] == modalities
     assert config["data"]["init_args"]["concat_bands"] is False
@@ -476,7 +476,7 @@ def test_real_terratorch_dataset_builds_for_all_sensor_modes(tmp_path):
     from albumentations.pytorch.transforms import ToTensorV2
     from rasterio.transform import from_origin
     from rsfm_fairness_audit.terratorch_exports import (
-        GeoBWERSen1DataModule,
+        TailgapSen1DataModule,
     )
 
     validate_terratorch_runtime()
@@ -567,7 +567,7 @@ def test_real_terratorch_dataset_builds_for_all_sensor_modes(tmp_path):
             A.D4(p=1.0),
             ToTensorV2(transpose_mask=False),
         ]
-        datamodule = GeoBWERSen1DataModule(**data_args)
+        datamodule = TailgapSen1DataModule(**data_args)
         datamodule.setup("fit")
         assert len(datamodule.train_dataset) == 2
         assert len(datamodule.val_dataset) == 1
@@ -587,7 +587,7 @@ def test_real_terratorch_dataset_builds_for_all_sensor_modes(tmp_path):
 
         # A second identically seeded module must preserve the same sample
         # membership and targets with the optimized worker configuration.
-        second = GeoBWERSen1DataModule(**data_args)
+        second = TailgapSen1DataModule(**data_args)
         second.setup("fit")
         second_batch = next(iter(second.val_dataloader()))
         assert second_batch["filename"] == batch["filename"]
@@ -702,7 +702,7 @@ def test_real_terratorch_fast_dev_run_uses_adapted_split(tmp_path):
 def test_prediction_uses_labeled_validation_adapter_and_probability_writer():
     config = _build("S2", "validation")
     assert config["data"]["class_path"].endswith("LabeledValidationAsPredictDataModule")
-    assert any(callback["class_path"].endswith("GeoBWERProbabilityWriter") for callback in config["trainer"]["callbacks"])
+    assert any(callback["class_path"].endswith("TailgapProbabilityWriter") for callback in config["trainer"]["callbacks"])
 
 
 def test_prediction_output_is_mandatory():
@@ -823,7 +823,7 @@ def test_diagnostic_batch_limit_rejects_lightning_ambiguous_one():
         )
 
 
-def test_prediction_configs_keep_one_geobwer_writer_and_integer_bounded_batches():
+def test_prediction_configs_keep_one_tailgap_writer_and_integer_bounded_batches():
     config = build_terramind_sen1floods11_config(
         sensor_mode="S1",
         s1_root="s1",
@@ -839,13 +839,13 @@ def test_prediction_configs_keep_one_geobwer_writer_and_integer_bounded_batches(
         diagnostic_batch_limit=2,
     )
     callbacks = config["trainer"]["callbacks"]
-    geobwer = [
+    tailgap = [
         callback
         for callback in callbacks
         if callback["class_path"]
-        == "rsfm_fairness_audit.terratorch_exports.GeoBWERProbabilityWriter"
+        == "rsfm_fairness_audit.terratorch_exports.TailgapProbabilityWriter"
     ]
-    assert len(geobwer) == 1
+    assert len(tailgap) == 1
     assert config["trainer"]["limit_train_batches"] == 2
     assert config["trainer"]["limit_val_batches"] == 2
     assert config["trainer"]["limit_predict_batches"] == 2

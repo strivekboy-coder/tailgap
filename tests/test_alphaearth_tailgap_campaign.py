@@ -7,7 +7,7 @@ import shutil
 import numpy as np
 import pytest
 
-from rsfm_fairness_audit.alphaearth_geobwer_campaign import (
+from rsfm_fairness_audit.alphaearth_tailgap_campaign import (
     AlphaEarthCampaignError,
     _probabilities_targets,
     _read_predictions,
@@ -17,7 +17,7 @@ from rsfm_fairness_audit.alphaearth_geobwer_campaign import (
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol
 
 
-WORK = Path("work/test_alphaearth_geobwer_campaign")
+WORK = Path("work/test_alphaearth_tailgap_campaign")
 
 
 @pytest.fixture(autouse=True)

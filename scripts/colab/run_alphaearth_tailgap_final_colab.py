@@ -9,15 +9,15 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-from rsfm_fairness_audit.alphaearth_geobwer_campaign import (  # noqa: E402
+from rsfm_fairness_audit.alphaearth_tailgap_campaign import (  # noqa: E402
     AlphaEarthCampaignConfig,
-    run_alphaearth_geobwer_campaign,
+    run_alphaearth_tailgap_campaign,
 )
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Upgrade existing AlphaEarth full probabilities to the final GeoBWER contract without GEE/model reruns."
+        description="Upgrade existing AlphaEarth full probabilities to the final Tailgap contract without GEE/model reruns."
     )
     parser.add_argument("--all-split-predictions", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -26,7 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="Drive mirror for completed post-processing; keep --output-dir on local /content.",
     )
-    parser.add_argument("--protocol", type=Path, default=PROJECT_ROOT / "configs/geobwer/alphaearth.yaml")
+    parser.add_argument("--protocol", type=Path, default=PROJECT_ROOT / "configs/tailgap/alphaearth.yaml")
     parser.add_argument("--calibration-simulations", type=int, default=200)
     parser.add_argument("--calibration-bootstrap", type=int, default=500)
     parser.add_argument("--audit-bootstrap", type=int, default=2000)
@@ -37,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
-    artifacts = run_alphaearth_geobwer_campaign(
+    artifacts = run_alphaearth_tailgap_campaign(
         AlphaEarthCampaignConfig(
             all_split_predictions=args.all_split_predictions,
             output_dir=args.output_dir,
@@ -50,7 +50,7 @@ def main() -> None:
             seed=args.seed,
         )
     )
-    print(f"[alphaearth:geobwer] complete: {args.output_dir}")
+    print(f"[alphaearth:tailgap] complete: {args.output_dir}")
     for name, path in artifacts.items():
         print(f"{name}: {path}")
 

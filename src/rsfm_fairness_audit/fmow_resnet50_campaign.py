@@ -21,7 +21,7 @@ from rsfm_fairness_audit.fmow_dofav2_campaign import (
     _write_fmow_metadata_preflight,
 )
 from rsfm_fairness_audit.fmow_dofav2_postprocess import (
-    read_axis_geobwer_summary,
+    read_axis_tailgap_summary,
 )
 from rsfm_fairness_audit.fmow_geography_contract import (
     FmowGeographyContractError,
@@ -45,8 +45,8 @@ from rsfm_fairness_audit.formal_outputs import (
     file_sha256,
     write_multiclass_bundle,
 )
-from rsfm_fairness_audit.geobwer import audit_rows
-from rsfm_fairness_audit.geobwer_extensions import run_multiclass_uncertainty_suite
+from rsfm_fairness_audit.tailgap import audit_rows
+from rsfm_fairness_audit.tailgap_extensions import run_multiclass_uncertainty_suite
 from rsfm_fairness_audit.io import ensure_dir, read_csv_rows, write_csv
 from rsfm_fairness_audit.persistent_cache import hydrate_output, persist_output
 from rsfm_fairness_audit.probe_selection import group_stratified_inner_split
@@ -86,7 +86,7 @@ class FmowResNet50CampaignConfig:
     data_root: Path
     output_dir: Path
     persistent_output_dir: Path | None = None
-    geobwer_protocol: Path = Path("configs/geobwer/fmow_sentinel.yaml")
+    tailgap_protocol: Path = Path("configs/tailgap/fmow_sentinel.yaml")
     geography_contract: Path | None = None
     train_split: str = "train"
     calibration_split: str = "calibration"
@@ -184,14 +184,14 @@ def _required_seed_artifacts(run_dir: Path) -> dict[str, Path]:
         ),
         "calibration_manifest": run_dir / "calibration_manifest.json",
         "run_manifest": run_dir / "run_manifest.json",
-        "raw_summary": run_dir / "geobwer_raw" / "geobwer_summary.csv",
+        "raw_summary": run_dir / "tailgap_raw" / "tailgap_summary.csv",
         "strict_standardized_summary": (
-            run_dir / "geobwer_standardized_strict" / "geobwer_summary.csv"
+            run_dir / "tailgap_standardized_strict" / "tailgap_summary.csv"
         ),
         "partial_standardized_summary": (
             run_dir
-            / "geobwer_standardized_partial_bounds"
-            / "geobwer_summary.csv"
+            / "tailgap_standardized_partial_bounds"
+            / "tailgap_summary.csv"
         ),
         "uncertainty_summary": (
             run_dir / "uncertainty_extensions" / "uncertainty_summary.csv"
@@ -288,7 +288,7 @@ def _build_seed_completion_contract(
         normalization_sha256=normalization_sha256,
     )
     return {
-        "schema": "geobwer.fmow.resnet50_seed_completion.v1",
+        "schema": "tailgap.fmow.resnet50_seed_completion.v1",
         "complete": True,
         "formal_evidence": True,
         "seed": int(seed),
@@ -369,7 +369,7 @@ def _validate_seed_completion_contract(
     )
     if (
         contract.get("schema")
-        != "geobwer.fmow.resnet50_seed_completion.v1"
+        != "tailgap.fmow.resnet50_seed_completion.v1"
         or contract.get("complete") is not True
         or contract.get("formal_evidence") is not True
         or int(contract.get("seed", -1)) != int(seed)
@@ -788,7 +788,7 @@ def _audit_seed(
     calibration_manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.fmow.multiclass_calibration.v2",
+                "schema": "tailgap.fmow.multiclass_calibration.v2",
                 "split_role": "calibration",
                 "test_rows_used": False,
                 "probabilities_sha256": file_sha256(calibration_path),
@@ -818,7 +818,7 @@ def _audit_seed(
         require_probabilities=True,
         n_bootstrap=config.audit_bootstrap,
         seed=seed,
-    ).to_report(output_dir / "geobwer_raw")
+    ).to_report(output_dir / "tailgap_raw")
     strict = audit_rows(
         rows,
         group_columns=("country",),
@@ -831,7 +831,7 @@ def _audit_seed(
         require_probabilities=True,
         n_bootstrap=config.audit_bootstrap,
         seed=seed,
-    ).to_report(output_dir / "geobwer_standardized_strict")
+    ).to_report(output_dir / "tailgap_standardized_strict")
     partial_protocol = replace(
         protocol,
         missingness_rule="partial_bounds",
@@ -857,7 +857,7 @@ def _audit_seed(
         require_probabilities=True,
         n_bootstrap=config.audit_bootstrap,
         seed=seed,
-    ).to_report(output_dir / "geobwer_standardized_partial_bounds")
+    ).to_report(output_dir / "tailgap_standardized_partial_bounds")
     uncertainty = run_multiclass_uncertainty_suite(
         calibration_path,
         bundle.output_dir,
@@ -874,12 +874,12 @@ def _audit_seed(
     manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.fmow.resnet50_common9_seed.v2",
+                "schema": "tailgap.fmow.resnet50_common9_seed.v2",
                 "model_lineage": model_lineage,
                 "dataset_lineage": dataset_lineage,
                 "formal_output_manifest": str(bundle.manifest),
                 "calibration_manifest": str(calibration_manifest),
-                "raw_geobwer": {key: str(value) for key, value in raw.items()},
+                "raw_tailgap": {key: str(value) for key, value in raw.items()},
                 "standardized_strict": {key: str(value) for key, value in strict.items()},
                 "standardized_partial_bounds": {
                     key: str(value) for key, value in partial.items()
@@ -923,7 +923,7 @@ def _completed_seed_summary(
     training = manifest.get("training", {})
     calibration_metrics = training.get("calibration_metrics", {})
     test_metrics = training.get("test_metrics", {})
-    country_summary = read_axis_geobwer_summary(
+    country_summary = read_axis_tailgap_summary(
         artifacts["raw_summary"],
         axis="country",
     )
@@ -938,11 +938,11 @@ def _completed_seed_summary(
             for key, value in calibration_metrics.items()
         },
         **{f"test_{key}": value for key, value in test_metrics.items()},
-        "country_geobwer": country_summary["geobwer"],
-        "country_geobwer_validity": country_summary["validity"],
-        "country_geobwer_ci_low": country_summary["ci_low"],
-        "country_geobwer_ci_high": country_summary["ci_high"],
-        "country_geobwer_lower_confidence_bound": country_summary[
+        "country_tailgap": country_summary["tailgap"],
+        "country_tailgap_validity": country_summary["validity"],
+        "country_tailgap_ci_low": country_summary["ci_low"],
+        "country_tailgap_ci_high": country_summary["ci_high"],
+        "country_tailgap_lower_confidence_bound": country_summary[
             "lower_confidence_bound"
         ],
     }
@@ -1022,7 +1022,7 @@ def run_fmow_resnet50_campaign(
         raise FmowResNet50CampaignError(
             "Formal common-9 baseline refuses unreadable-row dropping; repair the raster cache."
         )
-    protocol = BWERProtocol.from_mapping(load_yaml(config.geobwer_protocol))
+    protocol = BWERProtocol.from_mapping(load_yaml(config.tailgap_protocol))
     if geography_contract is None:
         geography_contract_hash = ""
     else:
@@ -1080,7 +1080,7 @@ def run_fmow_resnet50_campaign(
             diagnostic.write_text(
                 json.dumps(
                     {
-                        "schema": "geobwer.fmow.resnet50_common9_diagnostic.v1",
+                        "schema": "tailgap.fmow.resnet50_common9_diagnostic.v1",
                         "formal_evidence": False,
                         "seed": seed,
                         "calibration_metrics": fit["outputs"]["calibration"]["metrics"],
@@ -1128,17 +1128,17 @@ def run_fmow_resnet50_campaign(
             },
         }
         if config.diagnostic_max_samples_per_split is None:
-            country_summary = read_axis_geobwer_summary(
+            country_summary = read_axis_tailgap_summary(
                 runs[str(seed)]["raw_summary"],
                 axis="country",
             )
             seed_row.update(
                 {
-                    "country_geobwer": country_summary["geobwer"],
-                    "country_geobwer_validity": country_summary["validity"],
-                    "country_geobwer_ci_low": country_summary["ci_low"],
-                    "country_geobwer_ci_high": country_summary["ci_high"],
-                    "country_geobwer_lower_confidence_bound": country_summary[
+                    "country_tailgap": country_summary["tailgap"],
+                    "country_tailgap_validity": country_summary["validity"],
+                    "country_tailgap_ci_low": country_summary["ci_low"],
+                    "country_tailgap_ci_high": country_summary["ci_high"],
+                    "country_tailgap_lower_confidence_bound": country_summary[
                         "lower_confidence_bound"
                     ],
                 }
@@ -1159,7 +1159,7 @@ def run_fmow_resnet50_campaign(
     campaign_manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.fmow.resnet50_common9_panel.v2",
+                "schema": "tailgap.fmow.resnet50_common9_panel.v2",
                 "formal_evidence": config.diagnostic_max_samples_per_split is None,
                 "role": "protocol_matched_supervised_baseline",
                 "config": asdict(config),

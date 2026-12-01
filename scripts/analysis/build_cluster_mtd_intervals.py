@@ -194,7 +194,7 @@ def main() -> None:
     write_csv(args.output_dir / "headline_mtd_interval_inventory.csv", inventory)
     plot_intervals(results, args.output_dir)
     write_json(args.output_dir / "manifest.json", {
-        "schema": "geobwer.paper_supplement.cluster_mtd_intervals.v1", "status": "complete_with_explicit_unavailable_cases",
+        "schema": "tailgap.paper_supplement.cluster_mtd_intervals.v1", "status": "complete_with_explicit_unavailable_cases",
         "n_boot": args.n_boot, "input_spec": str(args.spec_json), "frozen_outputs_modified": False,
         "three_seed_sd_is_cluster_ci": False, "model_rerun": False,
     })

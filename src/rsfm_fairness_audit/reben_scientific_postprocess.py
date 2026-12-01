@@ -10,7 +10,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from rsfm_fairness_audit.bwer_core import compute_geobwer
+from rsfm_fairness_audit.bwer_core import compute_tailgap
 from rsfm_fairness_audit.bwer_inference import (
     paired_bwer_comparison,
     simultaneous_group_risk_band,
@@ -49,7 +49,7 @@ class RunArtifacts:
     formal_table: Path
     probabilities: Path
     metrics_summary: Path
-    geobwer_summary: Path
+    tailgap_summary: Path
     uncertainty_summary: Path
     formal_manifest: Path
 
@@ -109,14 +109,14 @@ def discover_reben_panel(source_root: str | Path) -> tuple[Path, dict[RunKey, Ru
             formal_table=formal / "formal_audit_table.csv",
             probabilities=formal / "probabilities.npz",
             metrics_summary=run_dir / "metrics_summary.csv",
-            geobwer_summary=run_dir / "geobwer" / "geobwer_summary.csv",
+            tailgap_summary=run_dir / "tailgap" / "tailgap_summary.csv",
             uncertainty_summary=run_dir / "uncertainty_extensions" / "uncertainty_summary.csv",
             formal_manifest=formal / "formal_output_manifest.json",
         )
         required = (
             artifact.formal_table,
             artifact.probabilities,
-            artifact.geobwer_summary,
+            artifact.tailgap_summary,
             artifact.uncertainty_summary,
             artifact.formal_manifest,
         )
@@ -257,7 +257,7 @@ def _cardinality_band(values: np.ndarray) -> np.ndarray:
     return output.astype(str)
 
 
-def _standardized_composition_geobwer(
+def _standardized_composition_tailgap(
     risks: np.ndarray,
     countries: np.ndarray,
     strata: np.ndarray,
@@ -295,13 +295,13 @@ def _standardized_composition_geobwer(
             "missing_cells": ";".join(missing),
             "target_weights": json.dumps(target, sort_keys=True),
         }
-    point = compute_geobwer(standardized, beta)
+    point = compute_tailgap(standardized, beta)
     return {
         "validity": "valid",
         "reason": "",
         "standardized_mean_risk": point.mean_risk,
         "standardized_tail_risk": point.tail_risk,
-        "standardized_geobwer": point.bwer,
+        "standardized_tailgap": point.bwer,
         "target_weights": json.dumps(target, sort_keys=True),
         "missing_cells": "",
     }
@@ -351,8 +351,8 @@ def _paired_row(
         n_bootstrap=n_bootstrap,
         seed=seed,
     )
-    point_a = compute_geobwer(_group_risks(risk_a, countries, supported), beta)
-    point_b = compute_geobwer(_group_risks(risk_b, countries, supported), beta)
+    point_a = compute_tailgap(_group_risks(risk_a, countries, supported), beta)
+    point_b = compute_tailgap(_group_risks(risk_b, countries, supported), beta)
     row = {
         "comparison_family": comparison_family,
         "contrast": contrast,
@@ -361,7 +361,7 @@ def _paired_row(
         "delta_definition": "model_a_minus_model_b",
         "sample_mean_risk_delta": float(np.mean(risk_a[mask] - risk_b[mask])),
         "tail_risk_delta": point_a.tail_risk - point_b.tail_risk,
-        "geobwer_delta": result.delta_bwer,
+        "tailgap_delta": result.delta_bwer,
         "ci_low": result.ci_low,
         "ci_high": result.ci_high,
         "direct_multiplier_ci_low": result.direct_multiplier_ci_low,
@@ -411,7 +411,7 @@ def _aggregate_seed_rows(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, An
         "sample_mean_hamming_risk",
         "deployment_mean_risk",
         "tail_risk",
-        "geobwer",
+        "tailgap",
         "macro_ap",
         "micro_ap",
         "macro_f1",
@@ -502,7 +502,7 @@ def run_reben_scientific_postprocess(
         risks = formal["risk"]
         risks_by_run[key] = risks
         group_risks = _group_risks(risks, countries, base_supported)
-        point = compute_geobwer(group_risks, beta)
+        point = compute_tailgap(group_risks, beta)
 
         metrics = _read_first_row(artifact.metrics_summary) if artifact.metrics_summary.is_file() else {}
         if not metrics:
@@ -514,7 +514,7 @@ def run_reben_scientific_postprocess(
                     archive["class_names"].astype(str).tolist(),
                 )
                 metrics = {str(name): str(value) for name, value in summary.items()}
-        geobwer_existing = _read_first_row(artifact.geobwer_summary)
+        tailgap_existing = _read_first_row(artifact.tailgap_summary)
         metrics_rows.append(
             {
                 "run_id": key.run_id,
@@ -525,7 +525,7 @@ def run_reben_scientific_postprocess(
                 "sample_mean_hamming_risk": float(np.mean(risks)),
                 "deployment_mean_risk": point.mean_risk,
                 "tail_risk": point.tail_risk,
-                "geobwer": point.bwer,
+                "tailgap": point.bwer,
                 "worst_country": max(group_risks, key=group_risks.get),
                 "supported_country_count": len(base_supported),
                 "fixed_country_count": len(fixed_countries),
@@ -535,14 +535,14 @@ def run_reben_scientific_postprocess(
                 "micro_ap": _float(metrics.get("micro_ap")),
                 "macro_f1": _float(metrics.get("macro_f1")),
                 "micro_f1": _float(metrics.get("micro_f1")),
-                "existing_validity": geobwer_existing.get("validity", ""),
+                "existing_validity": tailgap_existing.get("validity", ""),
                 "protocol_hash": protocol_hash,
                 "metric_version": metric_version,
                 "comparison_scope": "adapted_model_pipeline",
             }
         )
         for beta_value in betas:
-            profile = compute_geobwer(group_risks, float(beta_value))
+            profile = compute_tailgap(group_risks, float(beta_value))
             beta_rows.append(
                 {
                     "run_id": key.run_id,
@@ -552,7 +552,7 @@ def run_reben_scientific_postprocess(
                     "beta": float(beta_value),
                     "deployment_mean_risk": profile.mean_risk,
                     "tail_risk": profile.tail_risk,
-                    "geobwer": profile.bwer,
+                    "tailgap": profile.bwer,
                     "tail_effective_groups": profile.allocation.tail_effective_groups,
                 }
             )
@@ -571,7 +571,7 @@ def run_reben_scientific_postprocess(
                 "fixed_country_count": len(fixed_countries),
                 "identified_country_count": len(base_supported),
                 "excluded_countries": ";".join(sorted(set(fixed_countries) - set(base_supported))),
-                "supported_universe_geobwer": point.bwer,
+                "supported_universe_tailgap": point.bwer,
                 "fixed_universe_partial_lower": partial.lower,
                 "fixed_universe_partial_upper": partial.upper,
                 "partial_validity": partial.validity.value,
@@ -587,7 +587,7 @@ def run_reben_scientific_postprocess(
                 min_clusters=int(cluster_threshold),
             )
             if len(supported) >= 2:
-                sensitivity = compute_geobwer(
+                sensitivity = compute_tailgap(
                     _group_risks(risks, countries, supported),
                     beta,
                 )
@@ -600,7 +600,7 @@ def run_reben_scientific_postprocess(
                         "supported_country_count": len(supported),
                         "sample_coverage": float(np.mean(np.isin(countries, np.asarray(supported)))),
                         "deployment_mass_coverage": len(supported) / len(fixed_countries),
-                        "geobwer": sensitivity.bwer,
+                        "tailgap": sensitivity.bwer,
                         "tail_risk": sensitivity.tail_risk,
                         "validity": "supported_universe_descriptive",
                     }
@@ -615,12 +615,12 @@ def run_reben_scientific_postprocess(
                         "supported_country_count": len(supported),
                         "sample_coverage": float(np.mean(np.isin(countries, np.asarray(supported)))),
                         "deployment_mass_coverage": len(supported) / len(fixed_countries),
-                        "geobwer": "",
+                        "tailgap": "",
                         "tail_risk": "",
                         "validity": "insufficient_slices",
                     }
                 )
-        cardinality = _standardized_composition_geobwer(
+        cardinality = _standardized_composition_tailgap(
             risks,
             countries,
             _cardinality_band(reference["label_cardinality"]),
@@ -636,7 +636,7 @@ def run_reben_scientific_postprocess(
         )
         if snow_cloud is not None:
             snow_name, snow_values = snow_cloud
-            snow_result = _standardized_composition_geobwer(
+            snow_result = _standardized_composition_tailgap(
                 risks,
                 countries,
                 snow_values,
@@ -728,7 +728,7 @@ def run_reben_scientific_postprocess(
 
     aggregate_rows = _aggregate_seed_rows(metrics_rows)
     support_summary = {
-        "schema": "geobwer.reben.support_universe.v1",
+        "schema": "tailgap.reben.support_universe.v1",
         "fixed_countries": list(fixed_countries),
         "supported_countries": list(base_supported),
         "excluded_countries": sorted(set(fixed_countries) - set(base_supported)),
@@ -739,7 +739,7 @@ def run_reben_scientific_postprocess(
         "support_rows": support_rows,
     }
     report_lines = [
-        "# reBEN 27-run GeoBWER scientific postprocess",
+        "# reBEN 27-run Tailgap scientific postprocess",
         "",
         "## Comparison contract",
         "",
@@ -785,7 +785,7 @@ def run_reben_scientific_postprocess(
     )
     paths["report"].write_text("\n".join(report_lines) + "\n", encoding="utf-8")
     manifest = {
-        "schema": "geobwer.reben.scientific_postprocess.v1",
+        "schema": "tailgap.reben.scientific_postprocess.v1",
         "read_only_source": True,
         "panel_root": str(panel_root),
         "run_count": len(runs),

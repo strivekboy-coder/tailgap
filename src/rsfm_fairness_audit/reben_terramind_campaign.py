@@ -17,8 +17,8 @@ from rsfm_fairness_audit.adapters.terramind import TerraMindAdapter
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol
 from rsfm_fairness_audit.config import load_yaml
 from rsfm_fairness_audit.formal_outputs import FormalOutputBundle, file_sha256, write_multilabel_bundle
-from rsfm_fairness_audit.geobwer import audit_rows
-from rsfm_fairness_audit.geobwer_extensions import run_multilabel_uncertainty_suite
+from rsfm_fairness_audit.tailgap import audit_rows
+from rsfm_fairness_audit.tailgap_extensions import run_multilabel_uncertainty_suite
 from rsfm_fairness_audit.io import read_csv_rows
 from rsfm_fairness_audit.persistent_cache import hydrate_output, persist_output
 from rsfm_fairness_audit.spatial_conformal import SpatialConformalConfig
@@ -40,7 +40,7 @@ class RebenTerraMindConfig:
     embedding_cache_root: Path | None = None
     persistent_embedding_cache_root: Path | None = None
     metadata_snow_cloud_parquet: Path | None = None
-    geobwer_protocol: Path = Path("configs/geobwer/reben.yaml")
+    tailgap_protocol: Path = Path("configs/tailgap/reben.yaml")
     device: str = "auto"
     batch_size: int = 64
     embedding_chunk_size: int = 4096
@@ -264,7 +264,7 @@ def extract_reben_embeddings_chunked(
     labels_mm.flush()
     del embeddings_mm, labels_mm
     manifest = {
-        "schema": "geobwer.reben.embedding_cache.v1",
+        "schema": "tailgap.reben.embedding_cache.v1",
         "cache_signature": cache_signature,
         "lineage": lineage,
         "observed_preprocessing_report": adapter.provenance().get("preprocessing_report", {}),
@@ -457,7 +457,7 @@ def train_streaming_multilabel_probe(
     probe_manifest_path.write_text(
         json.dumps(
             {
-                "schema": "geobwer.reben.streaming_probe.v1",
+                "schema": "tailgap.reben.streaming_probe.v1",
                 "probe_signature": probe_signature,
                 "checkpoint": str(checkpoint_path),
                 "checkpoint_sha256": file_sha256(checkpoint_path),
@@ -509,7 +509,7 @@ def _write_split_contract(
         for right in names[left_index + 1 :]
     }
     payload = {
-        "schema": "geobwer.reben.split_contract.v1",
+        "schema": "tailgap.reben.split_contract.v1",
         "sample_disjoint": True,
         "split_counts": {split: len(rows) for split, rows in metadata.items()},
         "sample_id_hashes": {split: _sample_id_hash(rows) for split, rows in metadata.items()},
@@ -585,7 +585,7 @@ def run_reben_frozen_adapter_campaign(
         diagnostic_manifest.write_text(
             json.dumps(
                 {
-                    "schema": "geobwer.reben.frozen_adapter_diagnostic.v1",
+                    "schema": "tailgap.reben.frozen_adapter_diagnostic.v1",
                     "formal_evidence": False,
                     "reason": "explicit_bounded_runtime_smoke",
                     "sensor_mode": config.sensor_mode,
@@ -622,7 +622,7 @@ def run_reben_frozen_adapter_campaign(
     calibration_manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.reben.multilabel_calibration.v1",
+                "schema": "tailgap.reben.multilabel_calibration.v1",
                 "split_role": "calibration",
                 "split": "validation",
                 "threshold_policy": "per_label_max_validation_f1",
@@ -635,7 +635,7 @@ def run_reben_frozen_adapter_campaign(
         encoding="utf-8",
     )
     persist_output(output, config.persistent_output_dir, label="calibration-complete")
-    protocol = BWERProtocol.from_mapping(load_yaml(config.geobwer_protocol))
+    protocol = BWERProtocol.from_mapping(load_yaml(config.tailgap_protocol))
     test_rows = _read_metadata_jsonl(split_artifacts["test"]["metadata"])
     p_test = np.load(probabilities["test"], mmap_mode="r")
     y_test = np.load(split_artifacts["test"]["labels"], mmap_mode="r")
@@ -680,7 +680,7 @@ def run_reben_frozen_adapter_campaign(
         n_bootstrap=config.n_bootstrap,
         seed=config.seed,
     )
-    audit_artifacts = audit.to_report(output / "geobwer")
+    audit_artifacts = audit.to_report(output / "tailgap")
     uncertainty_artifacts = run_multilabel_uncertainty_suite(
         calibration_path,
         bundle.output_dir,
@@ -703,7 +703,7 @@ def run_reben_frozen_adapter_campaign(
                     "formal_output_manifest": bundle.manifest,
                     "calibration_manifest": calibration_manifest,
                     "split_contract": split_contract,
-                    "geobwer_artifacts": audit_artifacts,
+                    "tailgap_artifacts": audit_artifacts,
                     "uncertainty_artifacts": uncertainty_artifacts,
                 }
             ),
@@ -719,7 +719,7 @@ def run_reben_frozen_adapter_campaign(
         "calibration_probabilities": calibration_path,
         "calibration_manifest": calibration_manifest,
         "probe_checkpoint": probe_checkpoint,
-        "geobwer_summary": audit_artifacts["summary"],
+        "tailgap_summary": audit_artifacts["summary"],
         "uncertainty_summary": uncertainty_artifacts["summary"],
         "run_manifest": run_manifest,
         "split_contract": split_contract,
@@ -746,7 +746,7 @@ def run_reben_terramind_campaign(config: RebenTerraMindConfig) -> dict[str, Path
         config,
         adapter=adapter,
         model_name=f"terramind_v1_base_{slug}_seed_{config.seed}",
-        campaign_schema="geobwer.reben.terramind_campaign.v3",
+        campaign_schema="tailgap.reben.terramind_campaign.v3",
     )
 
 

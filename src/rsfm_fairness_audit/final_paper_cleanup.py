@@ -1,4 +1,4 @@
-"""Paper-facing derivations from frozen GeoBWER artifacts.
+"""Paper-facing derivations from frozen Tailgap artifacts.
 
 This module never writes to or amends canonical experiment outputs.  It only
 builds compact, auditable tables and figures below a caller-provided directory.
@@ -112,7 +112,7 @@ def build_experiment8_tables(stage_rows: list[dict[str, str]], recovery_rows: li
         matching = [r for r in stage_rows if r["stage"] == stage and r["split_role"] == split]
         if sorted(int(r["seed"]) for r in matching) != list(SEEDS):
             raise ValueError(f"Incomplete Experiment 8 stage {paper_stage}")
-        for metric, source in (("AUROC", "macro_auroc"), ("M", "mean_risk"), ("T", "tail_risk_beta_0_10"), ("D", "geobwer_beta_0_10")):
+        for metric, source in (("AUROC", "macro_auroc"), ("M", "mean_risk"), ("T", "tail_risk_beta_0_10"), ("D", "tailgap_beta_0_10")):
             values = [float(r[source]) for r in matching]
             mean, sd = _mean_sd(values)
             output.append(
@@ -136,7 +136,7 @@ def build_experiment8_tables(stage_rows: list[dict[str, str]], recovery_rows: li
             )
 
     rec_out: list[dict[str, Any]] = []
-    metric_names = {"macro_auroc": "AUROC", "mean_risk": "M", "tail_risk_beta_0_10": "T", "geobwer_beta_0_10": "D"}
+    metric_names = {"macro_auroc": "AUROC", "mean_risk": "M", "tail_risk_beta_0_10": "T", "tailgap_beta_0_10": "D"}
     for stage in ("B", "C"):
         for source, paper_metric in metric_names.items():
             matching = [r for r in recovery_rows if r["split_role"] == "test" and r["stage"] == stage and r["metric"] == source]

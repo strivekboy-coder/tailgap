@@ -17,7 +17,7 @@ def test_asset_registry_accepts_explicit_local_inputs_without_remote_identifiers
     path = tmp_path / "registry.json"
     asset = dict(asset_id="fixture", task="test", role="input", status="canonical_source",
                  local_path="data/fixture.csv", immutable=True, allowed_use=["test"])
-    payload = dict(schema="geobwer.canonical_evidence_registry.v1", assets=[asset])
+    payload = dict(schema="tailgap.canonical_evidence_registry.v1", assets=[asset])
     path.write_text(json.dumps(payload), encoding="utf-8")
     registry = load_canonical_evidence_registry(path)
     assert registry.resolve(task="test", role="input").drive_path == "data/fixture.csv"
@@ -60,9 +60,9 @@ def test_paper_builder_computes_tables_and_figures_from_supplied_metrics(tmp_pat
                                  M=risk, T=risk+.1, D=.1))
         for stage, split in (("A", "test_id"), ("A", "test_shifted"), ("B", "test"), ("C", "test")):
             stages.append(dict(seed=seed, stage=stage, split_role=split, macro_auroc=.8,
-                               mean_risk=.2, tail_risk_beta_0_10=.3, geobwer_beta_0_10=.1))
+                               mean_risk=.2, tail_risk_beta_0_10=.3, tailgap_beta_0_10=.1))
         for stage in ("B", "C"):
-            for metric in ("macro_auroc", "mean_risk", "tail_risk_beta_0_10", "geobwer_beta_0_10"):
+            for metric in ("macro_auroc", "mean_risk", "tail_risk_beta_0_10", "tailgap_beta_0_10"):
                 recovery.append(dict(seed=seed, stage=stage, split_role="test", metric=metric, recovery=.5))
     labels = []
     burden = []

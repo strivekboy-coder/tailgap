@@ -106,7 +106,7 @@ def _cell(root: Path, model: str, task: str, model_offset: float) -> None:
             "group_variable": "country",
             "balance_variable": balance_variable,
             "independent_unit_column": "sample_id",
-            "metric_version": "geobwer_fractional_1.1",
+            "metric_version": "tailgap_fractional_1.1",
             "loss_name": loss_name,
             "task_adapter": task_adapter,
             "risk_spec": RiskSpec(name=loss_name, task_adapter=task_adapter).to_dict(),
@@ -135,10 +135,10 @@ def _cell(root: Path, model: str, task: str, model_offset: float) -> None:
         (run / "formal_outputs" / "formal_output_manifest.json").write_text(
             json.dumps({"protocol": protocol}), encoding="utf-8"
         )
-        geobwer = run / "geobwer_raw"
-        geobwer.mkdir(parents=True, exist_ok=True)
-        (geobwer / "geobwer_protocol.json").write_text(json.dumps(protocol), encoding="utf-8")
-        write_csv(run / "geobwer_raw" / "geobwer_summary.csv", [{
+        tailgap = run / "tailgap_raw"
+        tailgap.mkdir(parents=True, exist_ok=True)
+        (tailgap / "tailgap_protocol.json").write_text(json.dumps(protocol), encoding="utf-8")
+        write_csv(run / "tailgap_raw" / "tailgap_summary.csv", [{
             "axis": "country", "mean_risk": model_offset + seed_offset,
             "tail_risk": model_offset + seed_offset + 0.1,
             "bwer": 0.1, "evidence_status": "descriptive",
@@ -147,7 +147,7 @@ def _cell(root: Path, model: str, task: str, model_offset: float) -> None:
         }])
 
 
-def test_model_task_analysis_never_averages_raw_cross_task_geobwer() -> None:
+def test_model_task_analysis_never_averages_raw_cross_task_tailgap() -> None:
     tmp_path = Path("work/test_experiment8_9_matrix")
     roots = {}
     for model, offset in (("dofav2", 0.3), ("terramind", 0.2)):
@@ -157,7 +157,7 @@ def test_model_task_analysis_never_averages_raw_cross_task_geobwer() -> None:
             roots[(model, task)] = root
     artifacts = analyze_model_task_matrix(roots, tmp_path / "analysis")
     manifest = artifacts["manifest"].read_text(encoding="utf-8")
-    assert '"raw_geobwer_averaged_across_tasks": false' in manifest
+    assert '"raw_tailgap_averaged_across_tasks": false' in manifest
     effects = read_csv_rows(artifacts["effects"])
     assert len(effects) == 8
     assert {row["task"] for row in effects} == {"fmow", "reben"}

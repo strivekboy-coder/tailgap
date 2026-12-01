@@ -242,7 +242,7 @@ def reben_lmdb_identity(lmdb_path: str | Path) -> dict[str, Any]:
         info = dict(env.info())
         stats = dict(env.stat())
     return {
-        "schema": "geobwer.reben.lmdb_identity.v1",
+        "schema": "tailgap.reben.lmdb_identity.v1",
         "resolved_path": str(path),
         "data_file_size": int(file_stat.st_size),
         "data_file_mtime_ns": int(file_stat.st_mtime_ns),

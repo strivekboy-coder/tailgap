@@ -1,4 +1,4 @@
-"""Post-hoc analyses requested for the paper-facing GeoBWER synthesis.
+"""Post-hoc analyses requested for the paper-facing Tailgap synthesis.
 
 The functions in this module operate only on frozen predictions/audit tables.
 They deliberately keep data extraction, statistical summaries, and evidence
@@ -236,7 +236,7 @@ def summarize_sen1_validation_locked_mtd(
     for row in selected:
         by_mode[str(row.get("mode")).lower()].append(row)
     output: dict[str, dict[str, float]] = {}
-    metric_columns = {"M": "event_mean_risk", "T": "event_tail_risk", "D": "event_geobwer"}
+    metric_columns = {"M": "event_mean_risk", "T": "event_tail_risk", "D": "event_tailgap"}
     for mode in modes:
         mode_rows = by_mode.get(mode, [])
         seeds = {str(row.get("seed")) for row in mode_rows}

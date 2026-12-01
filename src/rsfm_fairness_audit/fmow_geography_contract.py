@@ -12,7 +12,7 @@ from rsfm_fairness_audit.formal_outputs import file_sha256
 from rsfm_fairness_audit.io import read_csv_rows
 
 
-GEOGRAPHY_CONTRACT_SCHEMA = "geobwer.fmow.geography_contract.v1"
+GEOGRAPHY_CONTRACT_SCHEMA = "tailgap.fmow.geography_contract.v1"
 FMOW_REMAP_AUDIT_EXPECTED_ROWS = 720
 NEAREST_BOUNDARY_SOURCE_PREFIX = "natural_earth_nearest_boundary:"
 DEFAULT_CODE_POLICY = (
@@ -52,7 +52,7 @@ def _resolved_region(row: Mapping[str, Any]) -> str:
 def geography_assignment_hash(
     rows: Sequence[Mapping[str, Any]],
 ) -> str:
-    """Hash the actual sample-to-country/region assignment used by GeoBWER."""
+    """Hash the actual sample-to-country/region assignment used by Tailgap."""
 
     assignments: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -546,7 +546,7 @@ def build_fmow_geography_contract(
             "mapping_source_url are required."
         )
     policy = _load_json_object(policy_path, label="Country-code policy")
-    if policy.get("schema") != "geobwer.fmow.geography_code_policy.v1":
+    if policy.get("schema") != "tailgap.fmow.geography_code_policy.v1":
         raise FmowGeographyContractError(
             f"Unsupported country-code policy schema: {policy.get('schema')!r}"
         )

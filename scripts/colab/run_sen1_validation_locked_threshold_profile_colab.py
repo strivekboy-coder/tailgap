@@ -12,11 +12,11 @@ from typing import Any, Iterable, Mapping, Sequence
 import numpy as np
 
 from rsfm_fairness_audit import __version__
-from rsfm_fairness_audit.bwer_core import compute_geobwer
+from rsfm_fairness_audit.bwer_core import compute_tailgap
 from rsfm_fairness_audit.sen1floods11_formal import load_sen1_probability_units
 
 
-SCHEMA = "geobwer.sen1.validation_locked_threshold_profile.v2"
+SCHEMA = "tailgap.sen1.validation_locked_threshold_profile.v2"
 DEFAULT_THRESHOLDS = tuple(round(value, 2) for value in np.arange(0.10, 0.901, 0.05))
 SPLIT_COUNTS = {"validation": 89, "standard_test": 90, "bolivia_holdout": 15}
 SPLIT_EVENTS = {"validation": 10, "standard_test": 10, "bolivia_holdout": 1}
@@ -235,7 +235,7 @@ def _threshold_stats(
         event_risks = events_by_threshold[threshold]
         pooled_tp, pooled_fp, pooled_fn = pooled_by_threshold[threshold]
         event_means = {event: float(np.mean(values)) for event, values in event_risks.items()}
-        card = compute_geobwer(event_means, beta=0.10)
+        card = compute_tailgap(event_means, beta=0.10)
         event_gap_identified = len(event_means) >= 2
         pooled_union = pooled_tp + pooled_fp + pooled_fn
         output[float(threshold)] = {
@@ -249,8 +249,8 @@ def _threshold_stats(
             "pooled_false_negative": pooled_fn,
             "event_mean_risk": card.mean_risk,
             "event_tail_risk": card.tail_risk,
-            "event_geobwer": card.bwer,
-            "event_geobwer_identified": event_gap_identified,
+            "event_tailgap": card.bwer,
+            "event_tailgap_identified": event_gap_identified,
             "event_gap_interpretation": (
                 "identified_descriptive_event_gap" if event_gap_identified
                 else "single_event_structural_zero_not_between_event_disparity"
@@ -284,13 +284,13 @@ def run_profile(
         raise ValueError("Threshold grid must be non-empty and strictly inside (0,1).")
     completion = output_dir / "completion_contract.json"
     metadata_csv = (
-        drive_root / "outputs" / "geobwer_final_v3" / "sen1_19model_descriptive_v2"
+        drive_root / "outputs" / "tailgap_final_v3" / "sen1_19model_descriptive_v2"
         / "official_446_metadata_binding.csv"
     )
     registry = discover_exports(
-        unet_root=drive_root / "outputs" / "geobwer_final_v3" / "sen1_geobwer_v0428" / "supervised",
-        terramind_root=drive_root / "outputs" / "geobwer_final_v3" / "sen1_geobwer_v0434" / "terramind_final",
-        prithvi_root=drive_root / "outputs" / "geobwer_final_v3" / "sen1_geobwer_v0432" / "prithvi_final",
+        unet_root=drive_root / "outputs" / "tailgap_final_v3" / "sen1_tailgap_v0428" / "supervised",
+        terramind_root=drive_root / "outputs" / "tailgap_final_v3" / "sen1_tailgap_v0434" / "terramind_final",
+        prithvi_root=drive_root / "outputs" / "tailgap_final_v3" / "sen1_tailgap_v0432" / "prithvi_final",
     )
     export_count = sum(len(entry["exports"]) for entry in registry.values())
     if len(registry) != int(expected_models) or export_count != int(expected_exports):
@@ -404,7 +404,7 @@ def run_profile(
             bolivia = split_stats["bolivia_holdout"][threshold]
             event_risks = dict(standard["event_risks"])
             event_risks.update(bolivia["event_risks"])
-            card = compute_geobwer(event_risks, beta=0.10)
+            card = compute_tailgap(event_risks, beta=0.10)
             pooled_tp = int(standard["pooled_true_positive"]) + int(bolivia["pooled_true_positive"])
             pooled_fp = int(standard["pooled_false_positive"]) + int(bolivia["pooled_false_positive"])
             pooled_fn = int(standard["pooled_false_negative"]) + int(bolivia["pooled_false_negative"])
@@ -422,8 +422,8 @@ def run_profile(
                 "pooled_false_positive": pooled_fp,
                 "pooled_false_negative": pooled_fn,
                 "event_mean_risk": card.mean_risk, "event_tail_risk": card.tail_risk,
-                "event_geobwer": card.bwer,
-                "event_geobwer_identified": len(event_risks) >= 2,
+                "event_tailgap": card.bwer,
+                "event_tailgap_identified": len(event_risks) >= 2,
                 "event_gap_interpretation": "identified_descriptive_event_gap",
                 "tail_effective_events": card.allocation.tail_effective_groups,
                 "max_tail_atom_share": card.allocation.max_tail_atom_share,
@@ -452,12 +452,12 @@ def run_profile(
             selected_rows = [
                 row for row in profile_rows if row["split"] == split and row["threshold"] == threshold
             ]
-            selected_rows.sort(key=lambda row: (float(row["event_geobwer"]), str(row["model"])))
+            selected_rows.sort(key=lambda row: (float(row["event_tailgap"]), str(row["model"])))
             for rank, row in enumerate(selected_rows, start=1):
                 ranking_rows.append({
                     "split": split, "threshold": threshold, "rank": rank, "model": row["model"],
                     "family": row["family"], "mode": row["mode"], "seed": row["seed"],
-                    "event_geobwer": row["event_geobwer"],
+                    "event_tailgap": row["event_tailgap"],
                     "is_validation_selected_operating_point": row["is_validation_selected_operating_point"],
                 })
     ranking_path = output_dir / "threshold_ranking_stability.csv"
@@ -473,7 +473,7 @@ def run_profile(
         "combined_contract": {"chip_count": 105, "event_count": 11},
         "model_training_or_inference": False, "source_artifacts_modified": False,
         "spatial_inference_valid": False,
-        "interpretation": "Operating-point sensitivity for descriptive Event-GeoBWER; no formal spatial LCB.",
+        "interpretation": "Operating-point sensitivity for descriptive Event-Tailgap; no formal spatial LCB.",
         "metadata_csv": str(metadata_csv), "metadata_sha256": metadata_sha256,
         "source_identity": source_identity,
         "source_exports": {
@@ -517,7 +517,7 @@ def main() -> None:
     parser.add_argument("--thresholds", default=",".join(map(str, DEFAULT_THRESHOLDS)))
     args = parser.parse_args()
     output = args.output_dir or (
-        args.drive_root / "outputs" / "geobwer_final_v3" / "geobwer_evidence_rebuild_v060"
+        args.drive_root / "outputs" / "tailgap_final_v3" / "tailgap_evidence_rebuild_v060"
         / "sen1_validation_locked_threshold_v2"
     )
     paths = run_profile(

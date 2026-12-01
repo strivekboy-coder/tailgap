@@ -323,7 +323,7 @@ def main() -> None:
     prithvi_root = args.output_dir / "prithvi"
     prithvi_command = [
         python,
-        str(PROJECT_ROOT / "scripts/colab/run_prithvi_sen1_geobwer_migration_colab.py"),
+        str(PROJECT_ROOT / "scripts/colab/run_prithvi_sen1_tailgap_migration_colab.py"),
         "--prepared-data-root", str(args.prithvi_prepared_data_root),
         "--bolivia-prepared-data-root",
         str(args.prithvi_bolivia_prepared_data_root),
@@ -362,7 +362,7 @@ def main() -> None:
         manifest_path = terramind_root / mode / f"seed_{args.seed}" / "diagnostic_manifest.json"
         manifest = _json(manifest_path)
         if (
-            manifest.get("schema") != "geobwer.sen1floods11.terramind_diagnostic.v3"
+            manifest.get("schema") != "tailgap.sen1floods11.terramind_diagnostic.v3"
             or manifest.get("formal_evidence") is not False
             or int(manifest.get("validation_test_sample_overlap", -1)) != 0
         ):
@@ -393,7 +393,7 @@ def main() -> None:
     prithvi_manifest = _json(prithvi_manifest_path)
     if prithvi_manifest.get("formal_evidence") is not False:
         raise RuntimeError("Prithvi smoke was not marked non-formal.")
-    if prithvi_manifest.get("schema") != "geobwer.sen1floods11.prithvi_tl_probability_migration.v3":
+    if prithvi_manifest.get("schema") != "tailgap.sen1floods11.prithvi_tl_probability_migration.v3":
         raise RuntimeError("Prithvi smoke did not use the Bolivia-aware v3 inference contract.")
     prithvi_device = prithvi_manifest.get("device_contract", {})
     if (
@@ -431,7 +431,7 @@ def main() -> None:
         prithvi_manifest_path,
     ]
     payload = {
-        "schema": "geobwer.sen1floods11.complete_gpu_smoke.v1",
+        "schema": "tailgap.sen1floods11.complete_gpu_smoke.v1",
         "status": "pass",
         "formal_evidence": False,
         "code_commit": git_head,

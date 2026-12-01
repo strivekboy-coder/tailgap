@@ -8,7 +8,7 @@ import pytest
 from rsfm_fairness_audit.fmow_dofav2_postprocess import (
     FmowDOFAv2PostprocessError,
     postprocess_fmow_dofav2_provenance,
-    read_axis_geobwer_summary,
+    read_axis_tailgap_summary,
 )
 from rsfm_fairness_audit.fmow_geography_contract import (
     FmowGeographyContractError,
@@ -471,7 +471,7 @@ def _write_fake_dofa_source(
 ) -> None:
     (root / "formal_outputs").mkdir(parents=True)
     (root / "run_manifest.json").write_text(
-        json.dumps({"schema": "geobwer.fmow_dofav2_campaign.v2"}),
+        json.dumps({"schema": "tailgap.fmow_dofav2_campaign.v2"}),
         encoding="utf-8",
     )
     write_csv(
@@ -502,8 +502,8 @@ def _write_fake_dofa_source(
             {
                 "seed": seed,
                 "test_accuracy": 0.2,
-                "country_geobwer_lcb": "",
-                "country_geobwer_ucb": "",
+                "country_tailgap_lcb": "",
+                "country_tailgap_ucb": "",
             }
             for seed in (42, 73, 101)
         ],
@@ -511,7 +511,7 @@ def _write_fake_dofa_source(
     for offset, seed in enumerate((42, 73, 101)):
         seed_root = root / "probe_seeds" / f"seed_{seed}"
         (seed_root / "formal_outputs").mkdir(parents=True)
-        (seed_root / "geobwer_raw").mkdir(parents=True)
+        (seed_root / "tailgap_raw").mkdir(parents=True)
         (seed_root / "formal_outputs" / "formal_output_manifest.json").write_text(
             json.dumps(
                 {
@@ -522,7 +522,7 @@ def _write_fake_dofa_source(
             encoding="utf-8",
         )
         write_csv(
-            seed_root / "geobwer_raw" / "geobwer_summary.csv",
+            seed_root / "tailgap_raw" / "tailgap_summary.csv",
             [
                 {
                     "axis": "country",
@@ -547,7 +547,7 @@ def test_dofa_cpu_overlay_repairs_seed_summary_without_mutating_source(
         source,
         metadata_sha=file_sha256(metadata),
         protocol_hash="protocol-1",
-        metric_version="geobwer_fractional_1.1",
+        metric_version="tailgap_fractional_1.1",
     )
     source_table = source / "formal_outputs" / "formal_audit_table.csv"
     source_hash_before = file_sha256(source_table)
@@ -558,18 +558,18 @@ def test_dofa_cpu_overlay_repairs_seed_summary_without_mutating_source(
     )
     assert file_sha256(source_table) == source_hash_before
     rows = read_csv_rows(artifacts["probe_seed_robustness"])
-    assert [float(row["country_geobwer"]) for row in rows] == pytest.approx(
+    assert [float(row["country_tailgap"]) for row in rows] == pytest.approx(
         [0.20, 0.21, 0.22]
     )
     assert all(
-        row["country_geobwer_validity"] == "descriptive_only" for row in rows
+        row["country_tailgap_validity"] == "descriptive_only" for row in rows
     )
     assert all(
-        row["country_geobwer_lower_confidence_bound"] == "0.0"
+        row["country_tailgap_lower_confidence_bound"] == "0.0"
         for row in rows
     )
-    assert all("country_geobwer_lcb" not in row for row in rows)
-    assert all("country_geobwer_ucb" not in row for row in rows)
+    assert all("country_tailgap_lcb" not in row for row in rows)
+    assert all("country_tailgap_ucb" not in row for row in rows)
     overlay = json.loads(
         artifacts["postprocess_manifest"].read_text(encoding="utf-8")
     )
@@ -591,12 +591,12 @@ def test_axis_reader_accepts_current_bwer_column(tmp_path: Path) -> None:
                 "ci_high": 0.8,
                 "lower_confidence_bound": 0.0,
                 "protocol_hash": "hash",
-                "metric_version": "geobwer_fractional_1.1",
+                "metric_version": "tailgap_fractional_1.1",
             }
         ],
     )
-    result = read_axis_geobwer_summary(path, axis="country")
-    assert result["geobwer"] == "0.3"
+    result = read_axis_tailgap_summary(path, axis="country")
+    assert result["tailgap"] == "0.3"
     assert result["lower_confidence_bound"] == "0.0"
 
 
@@ -636,7 +636,7 @@ def test_overlay_rejects_metadata_contract_mismatch(tmp_path: Path) -> None:
         source,
         metadata_sha="wrong",
         protocol_hash="protocol-1",
-        metric_version="geobwer_fractional_1.1",
+        metric_version="tailgap_fractional_1.1",
     )
     with pytest.raises(
         FmowDOFAv2PostprocessError,

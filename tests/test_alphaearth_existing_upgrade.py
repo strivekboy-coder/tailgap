@@ -216,7 +216,7 @@ def test_small_existing_output_upgrade_and_resume(monkeypatch) -> None:
         upgrade.AlphaEarthExistingUpgradeConfig(
             source_root=source,
             output_dir=output,
-            protocol_path=Path("configs/geobwer/alphaearth.yaml"),
+            protocol_path=Path("configs/tailgap/alphaearth.yaml"),
             audit_bootstrap=100,
         )
     )
@@ -242,7 +242,7 @@ def test_small_existing_output_upgrade_and_resume(monkeypatch) -> None:
         upgrade.AlphaEarthExistingUpgradeConfig(
             source_root=source,
             output_dir=output,
-            protocol_path=Path("configs/geobwer/alphaearth.yaml"),
+            protocol_path=Path("configs/tailgap/alphaearth.yaml"),
             audit_bootstrap=100,
         )
     )
@@ -254,12 +254,12 @@ def test_colab_runner_absolute_path_from_external_cwd_imports_public_api() -> No
         PROJECT_ROOT
         / "scripts"
         / "colab"
-        / "run_alphaearth_geobwer_final_colab.py"
+        / "run_alphaearth_tailgap_final_colab.py"
     ).resolve()
     probe = (
         "import runpy\n"
         f"runpy.run_path({str(script)!r}, run_name='alphaearth_runner_probe')\n"
-        "import rsfm_fairness_audit.alphaearth_geobwer_campaign\n"
+        "import rsfm_fairness_audit.alphaearth_tailgap_campaign\n"
         "print('ALPHAEARTH_ABSOLUTE_IMPORT=PASS')\n"
     )
     result = subprocess.run(

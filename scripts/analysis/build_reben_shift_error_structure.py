@@ -156,7 +156,7 @@ def main() -> None:
     summary.to_csv(output / "reben_label_error_transition_summary.csv", index=False)
     plot_summary(summary, pd.DataFrame(all_matrix_rows), output, args.model)
     write_json(output / "manifest.json", {
-        "schema": "geobwer.paper_supplement.reben_shift_error.v1", "status": "complete",
+        "schema": "tailgap.paper_supplement.reben_shift_error.v1", "status": "complete",
         "model": args.model, "seeds": args.seeds, "paired_root": str(args.paired_root),
         "same_sample_pairing_required": True, "exclusive_multiclass_confusion_claim": False,
         "frozen_outputs_modified": False, "model_rerun": False,

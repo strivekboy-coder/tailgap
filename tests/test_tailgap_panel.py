@@ -8,11 +8,11 @@ import pytest
 
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol
 from rsfm_fairness_audit.formal_outputs import write_multiclass_bundle
-from rsfm_fairness_audit.geobwer_panel import GeoBWERPanelError, run_geobwer_model_panel
+from rsfm_fairness_audit.tailgap_panel import TailgapPanelError, run_tailgap_model_panel
 from rsfm_fairness_audit.io import read_csv_rows, write_csv
 
 
-WORK = Path("work/test_geobwer_panel")
+WORK = Path("work/test_tailgap_panel")
 
 
 @pytest.fixture(autouse=True)
@@ -73,7 +73,7 @@ def test_common_unit_panel_reports_rank_and_paired_interval():
         "m3",
         np.asarray([[0.7, 0.3]] * 3 + [[0.3, 0.7]] * 3),
     )
-    artifacts = run_geobwer_model_panel(
+    artifacts = run_tailgap_model_panel(
         {"m1": first.audit_table, "m2": second.audit_table, "m3": third.audit_table},
         WORK / "panel",
         protocol=protocol,
@@ -94,8 +94,8 @@ def test_panel_rejects_metadata_drift_on_the_same_physical_unit():
     rows = read_csv_rows(second.audit_table)
     rows[0]["country"] = "DRIFT"
     write_csv(second.audit_table, rows)
-    with pytest.raises(GeoBWERPanelError, match="metadata drift"):
-        run_geobwer_model_panel(
+    with pytest.raises(TailgapPanelError, match="metadata drift"):
+        run_tailgap_model_panel(
             {"m1": first.audit_table, "m2": second.audit_table},
             WORK / "panel",
             protocol=protocol,
@@ -107,7 +107,7 @@ def test_panel_honors_only_pre_registered_comparison_pairs():
     protocol, first = _bundle("m1", np.asarray([[0.9, 0.1]] * 6))
     _, second = _bundle("m2", np.asarray([[0.8, 0.2]] * 6))
     _, third = _bundle("m3", np.asarray([[0.7, 0.3]] * 6))
-    artifacts = run_geobwer_model_panel(
+    artifacts = run_tailgap_model_panel(
         {"m1": first.audit_table, "m2": second.audit_table, "m3": third.audit_table},
         WORK / "panel",
         protocol=protocol,

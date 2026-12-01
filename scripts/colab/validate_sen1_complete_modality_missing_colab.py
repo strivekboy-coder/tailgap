@@ -174,7 +174,7 @@ def main() -> None:
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     report = {
-        "schema": "geobwer.sen1floods11.complete_modality_runtime_gate.v1",
+        "schema": "tailgap.sen1floods11.complete_modality_runtime_gate.v1",
         "status": "pass",
         "training_executed": False,
         "sample_id": args.sample_id,

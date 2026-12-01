@@ -31,10 +31,10 @@ def main() -> None:
     repo = args.repo.resolve()
     env = dict(os.environ)
     env["PYTHONPATH"] = str(repo / "src") + os.pathsep + env.get("PYTHONPATH", "")
-    output_root = args.project_root / "outputs" / "geobwer_final_v3"
+    output_root = args.project_root / "outputs" / "tailgap_final_v3"
     atlas = output_root / "geographic_risk_atlas_v4_original_sequence"
     alpha_samples = _require(
-        output_root / "alphaearth_geobwer_spatial_v2" / "formal_outputs" / "formal_audit_table.csv",
+        output_root / "alphaearth_tailgap_spatial_v2" / "formal_outputs" / "formal_audit_table.csv",
         "AlphaEarth canonical formal audit",
     )
     _require(atlas / "alphaearth_spatial_unit_risk.csv", "AlphaEarth atlas risk")

@@ -1,13 +1,7 @@
 # Release verification
 
-The Tailgap naming update was verified after reinstalling the release in an isolated Python virtual environment.
-No system/user packages or pre-existing experiment outputs were used; tests create a clean temporary workspace.
-
-- Platform: Windows; Python 3.12.14.
-- Complete distributed suite: **627 passed, 6 skipped, 0 failures, 0 errors**.
-- Dependency consistency: `python -m pip check` passed.
-- Fourteen primary reproduction entrypoints passed `--help` import checks.
-- Runtime versions are pinned in `requirements-test.lock.txt`; the project itself is installed separately.
+Run the test suite in an isolated Python environment. The lockfile records the
+test dependencies for the distributed source. The tests use synthetic inputs.
 
 ## Commands
 
@@ -35,20 +29,8 @@ Historical private evidence/presentation packages and their corresponding tests 
 The release includes the mathematical API, model/data contracts, preprocessing and cache identity checks,
 support/validity gates, leakage tests, and input-driven paper/supplementary computations.
 
-## Privacy and publication gates
+## Source inventory
 
-See [the release scan](release_scan.json), [file list](../FILES.txt), and [content manifest](../release_manifest.json).
-The scan covers all candidate files and matches both common credential patterns and known private values
-from the source repository. Raw imagery, weights, embeddings, frozen predictions, browser profiles,
-internal reports, chats and local tool dependencies are excluded. Only explicitly synthetic test fixtures remain.
-The source repository tracked-file hashes and the seven central statistical modules were also verified unchanged.
-A separate pre-push gate checks the new repository history and noreply commit identity.
-
-Dataset/checkpoint redistribution rights are not inferred by this scan. No such external assets are distributed.
-
-## Tailgap compatibility verification
-
-The public Python API and command parser were checked against the established implementation,
-including protocol identity, required arguments, inference defaults, and a real inventory dispatch.
-All seven central statistical modules and all scientific configuration files are unchanged.
-See [naming and compatibility](migration.md).
+See [the source scan](release_scan.json), [file list](../FILES.txt), and
+[content manifest](../release_manifest.json). The inventory records filenames
+and content hashes for the distributed source.

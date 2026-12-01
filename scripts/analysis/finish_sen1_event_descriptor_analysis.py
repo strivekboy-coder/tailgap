@@ -176,7 +176,7 @@ def main() -> None:
     write_csv(args.output_dir / "sen1_event_descriptor_associations.csv", associations)
     plot_associations(event, associations, args.output_dir)
     write_json(args.output_dir / "manifest.json", {
-        "schema": "geobwer.paper_supplement.sen1_event_association.v1", "status": "complete_descriptive",
+        "schema": "tailgap.paper_supplement.sen1_event_association.v1", "status": "complete_descriptive",
         "event_count": len(event), "risk_definition": "mean event risk across six replicated U-Net/TerraMind model-modality cells and three seeds",
         "selection_policy": "descriptor families fixed before outcome analysis", "causal_claim": False,
         "frozen_outputs_modified": False, "model_rerun": False,

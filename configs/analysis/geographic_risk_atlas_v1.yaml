@@ -1,11 +1,11 @@
-schema: geobwer.geographic_risk_atlas.protocol.v1
+schema: tailgap.geographic_risk_atlas.protocol.v1
 execution: {cpu_only: true, training: false, external_bulk_downloads: false}
 tasks:
   alphaearth:
     representation: observed_coordinate_or_spatial_block_centroid
     preferred_unit: spatial_block_id
     canonical_source: formal_outputs/formal_audit_table.csv
-    rejected_as_coordinate_sources: [geobwer_raw/geobwer_by_group.csv, geobwer_raw/geobwer_profile.csv, geobwer_raw/geobwer_summary.csv]
+    rejected_as_coordinate_sources: [tailgap_raw/tailgap_by_group.csv, tailgap_raw/tailgap_profile.csv, tailgap_raw/tailgap_summary.csv]
     risk_role: descriptive_reference_map_agreement
   fmow:
     representation: observed_coordinate_site_or_location_unit

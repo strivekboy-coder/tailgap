@@ -121,7 +121,7 @@ def build_terramind_sen1floods11_config(
     elif prediction_split in {"test", "bolivia_holdout"}:
         datamodule = "rsfm_fairness_audit.terratorch_exports.LabeledTestAsPredictDataModule"
     else:
-        datamodule = "rsfm_fairness_audit.terratorch_exports.GeoBWERSen1DataModule"
+        datamodule = "rsfm_fairness_audit.terratorch_exports.TailgapSen1DataModule"
     dataset_bands = {
         modality: list(range(13 if modality == "S2L1C" else 2)) for modality in modalities
     }
@@ -162,7 +162,7 @@ def build_terramind_sen1floods11_config(
     if prediction_split:
         callbacks.append(
             {
-                "class_path": "rsfm_fairness_audit.terratorch_exports.GeoBWERProbabilityWriter",
+                "class_path": "rsfm_fairness_audit.terratorch_exports.TailgapProbabilityWriter",
                 "init_args": {"output_dir": _path_text(probability_output_dir), "write_interval": "batch"},
             }
         )
@@ -216,7 +216,7 @@ def build_terramind_sen1floods11_config(
                 "batch_size": int(batch_size),
                 "num_workers": int(num_workers),
                 # TerraTorch 1.2.10 does not expose these two DataLoader
-                # arguments. GeoBWERSen1DataModule implements a minimal
+                # arguments. TailgapSen1DataModule implements a minimal
                 # compatibility layer while preserving its dataset, sampler,
                 # collation, sample membership, and target semantics.
                 "persistent_workers": bool(
@@ -272,7 +272,7 @@ def build_terramind_sen1floods11_config(
             },
         },
         "model": {
-            "class_path": "rsfm_fairness_audit.terratorch_exports.GeoBWERSemanticSegmentationTask",
+            "class_path": "rsfm_fairness_audit.terratorch_exports.TailgapSemanticSegmentationTask",
             "init_args": {
                 "model_factory": "EncoderDecoderFactory",
                 "model_args": {
@@ -556,7 +556,7 @@ def prepare_terramind_sen1_splits(
         generated_paths[split] = generated
     return {
         "status": "ready",
-        "schema": "geobwer.sen1floods11.terratorch_split_adapter.v2",
+        "schema": "tailgap.sen1floods11.terratorch_split_adapter.v2",
         "counts": {name: len(prefixes) for name, prefixes in modality_prefixes.items()},
         "split_counts": {name: len(members) for name, members in split_members.items()},
         "selected_unique_samples": len(selected),

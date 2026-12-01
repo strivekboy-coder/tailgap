@@ -21,8 +21,8 @@ from rsfm_fairness_audit.fmow_sentinel_classification import (
 )
 from rsfm_fairness_audit.fmow_formal_split import fmow_site_id
 from rsfm_fairness_audit.formal_outputs import FormalOutputBundle, file_sha256, write_multiclass_bundle
-from rsfm_fairness_audit.geobwer import audit_rows
-from rsfm_fairness_audit.geobwer_extensions import run_multiclass_uncertainty_suite
+from rsfm_fairness_audit.tailgap import audit_rows
+from rsfm_fairness_audit.tailgap_extensions import run_multiclass_uncertainty_suite
 from rsfm_fairness_audit.io import ensure_dir, read_csv_rows, write_csv
 from rsfm_fairness_audit.persistent_cache import hydrate_output, persist_output
 from rsfm_fairness_audit.spatial_conformal import SpatialConformalConfig
@@ -75,7 +75,7 @@ class FmowDOFAv2CampaignConfig:
     model_config: Path
     output_dir: Path
     persistent_output_dir: Path | None = None
-    geobwer_protocol: Path = Path("configs/geobwer/fmow_sentinel.yaml")
+    tailgap_protocol: Path = Path("configs/tailgap/fmow_sentinel.yaml")
     model_repo_path: Path | None = None
     model_checkpoint_path: Path | None = None
     train_split: str = "train"
@@ -276,7 +276,7 @@ def _fmow_formal_metadata_preflight(
     if unexpected_splits or missing_expected_splits:
         errors.append("split_contract_incomplete")
     return {
-        "schema": "geobwer.fmow.formal_metadata_preflight.v1",
+        "schema": "tailgap.fmow.formal_metadata_preflight.v1",
         "formal_evidence": True,
         "row_count": len(rows),
         "expected_splits": list(split_names),
@@ -473,7 +473,7 @@ def run_fmow_dofav2_campaign(config: FmowDOFAv2CampaignConfig) -> dict[str, Path
         diagnostic.write_text(
             json.dumps(
                 {
-                    "schema": "geobwer.fmow.dofav2_diagnostic.v1",
+                    "schema": "tailgap.fmow.dofav2_diagnostic.v1",
                     "formal_evidence": False,
                     "reason": "explicit_bounded_real_gpu_smoke",
                     "max_samples_per_split": config.max_samples_per_split,
@@ -574,7 +574,7 @@ def run_fmow_dofav2_campaign(config: FmowDOFAv2CampaignConfig) -> dict[str, Path
     probe_checkpoint.write_text(
         json.dumps(
             {
-                "schema": "geobwer.fmow.dofav2_probe_panel.v2",
+                "schema": "tailgap.fmow.dofav2_probe_panel.v2",
                 "estimand": "seed_ensemble_predictive_distribution",
                 "seed_robustness_required": True,
                 "seeds": list(config.seeds),
@@ -602,7 +602,7 @@ def run_fmow_dofav2_campaign(config: FmowDOFAv2CampaignConfig) -> dict[str, Path
         "class_to_index": per_seed[int(config.seeds[0])]["class_to_index"],
     }
     probe_debug = {
-        "schema": "geobwer.fmow.dofav2_probe_debug.v2",
+        "schema": "tailgap.fmow.dofav2_probe_debug.v2",
         "search_data": "outer_train_only_category_scoped_site_disjoint_inner_holdout",
         "seed_summary": seed_summary_rows,
     }
@@ -615,7 +615,7 @@ def run_fmow_dofav2_campaign(config: FmowDOFAv2CampaignConfig) -> dict[str, Path
     calibration_targets = np.asarray([class_to_index[label] for label in calibration_y], dtype=np.int64)
     test_targets = np.asarray([class_to_index[label] for label in test_y], dtype=np.int64)
 
-    protocol = BWERProtocol.from_mapping(load_yaml(config.geobwer_protocol))
+    protocol = BWERProtocol.from_mapping(load_yaml(config.tailgap_protocol))
     probe_checkpoint = Path(str(probe_metadata["checkpoint_path"]))
     model_lineage = {
         "model": adapter.model_release,
@@ -654,7 +654,7 @@ def run_fmow_dofav2_campaign(config: FmowDOFAv2CampaignConfig) -> dict[str, Path
         "calibration_row_hash": _row_hash(calibration_ok),
         "test_row_hash": _row_hash(test_ok),
     }
-    seed_geobwer_artifacts: dict[str, dict[str, str]] = {}
+    seed_tailgap_artifacts: dict[str, dict[str, str]] = {}
     for seed, selected in per_seed.items():
         seed_dir = output / "probe_seeds" / f"seed_{seed}"
         seed_probabilities = np.asarray(
@@ -696,8 +696,8 @@ def run_fmow_dofav2_campaign(config: FmowDOFAv2CampaignConfig) -> dict[str, Path
             require_probabilities=True,
             n_bootstrap=config.audit_bootstrap,
             seed=seed,
-        ).to_report(seed_dir / "geobwer_raw")
-        seed_geobwer_artifacts[str(seed)] = {
+        ).to_report(seed_dir / "tailgap_raw")
+        seed_tailgap_artifacts[str(seed)] = {
             key: str(value) for key, value in seed_audit.items()
         }
         country_summary = next(
@@ -710,25 +710,25 @@ def run_fmow_dofav2_campaign(config: FmowDOFAv2CampaignConfig) -> dict[str, Path
         )
         for row in seed_summary_rows:
             if int(row["seed"]) == int(seed):
-                row["country_geobwer"] = country_summary.get(
+                row["country_tailgap"] = country_summary.get(
                     "bwer",
-                    country_summary.get("geobwer", ""),
+                    country_summary.get("tailgap", ""),
                 )
-                row["country_geobwer_ci_low"] = country_summary.get(
+                row["country_tailgap_ci_low"] = country_summary.get(
                     "ci_low",
                     "",
                 )
-                row["country_geobwer_ci_high"] = country_summary.get(
+                row["country_tailgap_ci_high"] = country_summary.get(
                     "ci_high",
                     "",
                 )
-                row["country_geobwer_lower_confidence_bound"] = (
+                row["country_tailgap_lower_confidence_bound"] = (
                     country_summary.get(
                         "lower_confidence_bound",
-                        country_summary.get("geobwer_lcb", ""),
+                        country_summary.get("tailgap_lcb", ""),
                     )
                 )
-                row["country_geobwer_validity"] = country_summary.get("validity", "")
+                row["country_tailgap_validity"] = country_summary.get("validity", "")
     write_csv(output / "probe_seed_robustness.csv", seed_summary_rows)
     bundle: FormalOutputBundle = write_multiclass_bundle(
         output / "formal_outputs",
@@ -770,7 +770,7 @@ def run_fmow_dofav2_campaign(config: FmowDOFAv2CampaignConfig) -> dict[str, Path
     calibration_manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.fmow.multiclass_calibration.v2",
+                "schema": "tailgap.fmow.multiclass_calibration.v2",
                 "split_role": "calibration",
                 "test_rows_used": False,
                 "probabilities_sha256": file_sha256(calibration_path),
@@ -803,7 +803,7 @@ def run_fmow_dofav2_campaign(config: FmowDOFAv2CampaignConfig) -> dict[str, Path
         n_bootstrap=config.audit_bootstrap,
         seed=config.seed,
     )
-    audit_artifacts = audit.to_report(output / "geobwer_raw")
+    audit_artifacts = audit.to_report(output / "tailgap_raw")
     standardized = audit_rows(
         formal_rows,
         group_columns=("country",),
@@ -817,7 +817,7 @@ def run_fmow_dofav2_campaign(config: FmowDOFAv2CampaignConfig) -> dict[str, Path
         n_bootstrap=config.audit_bootstrap,
         seed=config.seed,
     )
-    standardized_artifacts = standardized.to_report(output / "geobwer_standardized")
+    standardized_artifacts = standardized.to_report(output / "tailgap_standardized")
     partial_protocol = replace(
         protocol,
         missingness_rule="partial_bounds",
@@ -848,7 +848,7 @@ def run_fmow_dofav2_campaign(config: FmowDOFAv2CampaignConfig) -> dict[str, Path
         seed=config.seed,
     )
     partial_standardized_artifacts = partial_standardized.to_report(
-        output / "geobwer_standardized_partial_bounds"
+        output / "tailgap_standardized_partial_bounds"
     )
     uncertainty_artifacts = run_multiclass_uncertainty_suite(
         calibration_path,
@@ -866,7 +866,7 @@ def run_fmow_dofav2_campaign(config: FmowDOFAv2CampaignConfig) -> dict[str, Path
     run_manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.fmow_dofav2_campaign.v2",
+                "schema": "tailgap.fmow_dofav2_campaign.v2",
                 "config": {key: str(value) if isinstance(value, Path) else value for key, value in asdict(config).items()},
                 "model_lineage": model_lineage,
                 "dataset_lineage": dataset_lineage,
@@ -878,12 +878,12 @@ def run_fmow_dofav2_campaign(config: FmowDOFAv2CampaignConfig) -> dict[str, Path
                 "probe_debug": probe_debug,
                 "formal_output_manifest": str(bundle.manifest),
                 "calibration_manifest": str(calibration_manifest),
-                "geobwer_artifacts": {key: str(value) for key, value in audit_artifacts.items()},
+                "tailgap_artifacts": {key: str(value) for key, value in audit_artifacts.items()},
                 "standardized_artifacts": {key: str(value) for key, value in standardized_artifacts.items()},
                 "partial_standardized_artifacts": {
                     key: str(value) for key, value in partial_standardized_artifacts.items()
                 },
-                "seed_geobwer_artifacts": seed_geobwer_artifacts,
+                "seed_tailgap_artifacts": seed_tailgap_artifacts,
                 "probe_seed_robustness": str(output / "probe_seed_robustness.csv"),
                 "uncertainty_artifacts": {key: str(value) for key, value in uncertainty_artifacts.items()},
             },
@@ -899,7 +899,7 @@ def run_fmow_dofav2_campaign(config: FmowDOFAv2CampaignConfig) -> dict[str, Path
         "calibration_probabilities": calibration_path,
         "calibration_manifest": calibration_manifest,
         "probe_checkpoint": probe_checkpoint,
-        "geobwer_summary": audit_artifacts["summary"],
+        "tailgap_summary": audit_artifacts["summary"],
         "standardized_summary": standardized_artifacts["summary"],
         "partial_standardized_summary": partial_standardized_artifacts["summary"],
         "probe_seed_robustness": output / "probe_seed_robustness.csv",

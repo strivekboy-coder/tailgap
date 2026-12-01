@@ -190,8 +190,8 @@ def _validate_existing_staging(
     except (OSError, json.JSONDecodeError) as exc:
         raise RuntimeError(f"Invalid staging provenance: {manifest}") from exc
     if payload.get("schema") not in {
-        "geobwer.sen1floods11.19model_local_staging.v1",
-        "geobwer.sen1floods11.19model_local_staging.v2",
+        "tailgap.sen1floods11.19model_local_staging.v1",
+        "tailgap.sen1floods11.19model_local_staging.v2",
     }:
         raise RuntimeError(f"Unsupported staging provenance schema: {manifest}")
     records = {
@@ -226,7 +226,7 @@ def _validate_existing_staging(
     manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.19model_local_staging.v2",
+                "schema": "tailgap.sen1floods11.19model_local_staging.v2",
                 "status": "validated_for_reuse",
                 "policy": "copy_probability_exports_to_local_scratch_and_rewrite_only_staged_index_paths",
                 "frozen_sources_modified": False,
@@ -283,7 +283,7 @@ def _stage_probability_panel(args: argparse.Namespace) -> tuple[Path, Path, Path
     manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.19model_local_staging.v1",
+                "schema": "tailgap.sen1floods11.19model_local_staging.v1",
                 "policy": "copy_probability_exports_to_local_scratch_and_rewrite_only_staged_index_paths",
                 "frozen_sources_modified": False,
                 "records": records,
@@ -334,7 +334,7 @@ def main() -> int:
     metadata_provenance.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.19model_metadata_sources.v1",
+                "schema": "tailgap.sen1floods11.19model_metadata_sources.v1",
                 "coordinate_authority": {
                     "source": str(args.geospatial_metadata),
                     "source_sha256": file_sha256(args.geospatial_metadata),

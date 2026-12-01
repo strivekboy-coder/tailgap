@@ -259,11 +259,11 @@ def _unet_reference(
     campaign = _json(campaign_path)
     audit = _json(audit_path)
     if (
-        campaign.get("schema") != "geobwer.sen1floods11.supervised_panel.v6"
+        campaign.get("schema") != "tailgap.sen1floods11.supervised_panel.v6"
         or campaign.get("package_version") != "0.4.28"
         or campaign.get("code_commit") != "60cff004057c99799ae3c9523a0eab5de4070f59"
         or campaign.get("formal_evidence") is not True
-        or audit.get("schema") != "geobwer.sen1floods11.unet_artifact_audit.v1"
+        or audit.get("schema") != "tailgap.sen1floods11.unet_artifact_audit.v1"
         or audit.get("status") != "pass"
         or audit.get("formal_evidence") is not True
         or audit.get("blocking_errors") != []
@@ -308,7 +308,7 @@ def _audit_engine(
     }
     if (
         manifest.get("schema")
-        != "geobwer.sen1floods11.prithvi_tl_probability_migration.v3"
+        != "tailgap.sen1floods11.prithvi_tl_probability_migration.v3"
         or manifest.get("formal_evidence") is not True
         or manifest.get("split_protocol")
         != "official_252_89_90_plus_15_bolivia_holdout"
@@ -452,7 +452,7 @@ def _audit_engine(
         report.pop("writer_sample_ids", None)
         report.pop("canonical_sample_ids", None)
     return {
-        "schema": "geobwer.sen1floods11.prithvi_artifact_audit.v1",
+        "schema": "tailgap.sen1floods11.prithvi_artifact_audit.v1",
         "status": "pass",
         "formal_evidence": True,
         "audit_mode": "external_read_only_no_inference",

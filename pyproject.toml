@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tailgap"
-version = "0.6.3"
+version = "0.6.4"
 description = "Support-aware geospatial deployment-tail risk auditing and paper reproduction."
 readme = "README.md"
 requires-python = ">=3.10"

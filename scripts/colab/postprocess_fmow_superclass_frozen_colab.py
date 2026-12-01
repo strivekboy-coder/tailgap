@@ -44,7 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--protocol",
         type=Path,
-        default=PROJECT_ROOT / "configs/geobwer/fmow_sentinel.yaml",
+        default=PROJECT_ROOT / "configs/tailgap/fmow_sentinel.yaml",
     )
     parser.add_argument("--seeds", type=_seeds, default=(42, 73, 101))
     return parser
@@ -62,7 +62,7 @@ def main() -> None:
         resnet_source_root=args.resnet_source_root,
         output_dir=args.output_dir,
         persistent_output_dir=args.persistent_output_dir,
-        geobwer_protocol=args.protocol,
+        tailgap_protocol=args.protocol,
         seeds=args.seeds,
     )
     print("[fmow:superclass-frozen] complete")

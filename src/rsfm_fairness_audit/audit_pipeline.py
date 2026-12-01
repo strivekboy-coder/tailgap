@@ -131,7 +131,7 @@ def evaluate_bwer_table(
         warnings.append(f"{message} Skipping cluster bootstrap in non-paper diagnostic mode.")
         effective_cluster = None
     if audit_level == "paper" and any(balance is not None for balance in balances) and missing_balance_policy == "renormalize":
-        raise ValueError("Paper/formal standardised BWER forbids per-slice renormalize; use strict GeoBWER or an explicit overlap sensitivity.")
+        raise ValueError("Paper/formal standardised BWER forbids per-slice renormalize; use strict Tailgap or an explicit overlap sensitivity.")
     summary_rows, slice_rows, support_rows, ci_rows, bwer_warnings = compute_bwer_family(
         rows,
         config,

@@ -168,7 +168,7 @@ def fractional_tail_allocation(
     return tail_risk, allocation
 
 
-def compute_geobwer(
+def compute_tailgap(
     group_risks: Mapping[Any, float],
     beta: float = 0.10,
     deployment_weights: Mapping[Any, float] | None = None,
@@ -193,14 +193,14 @@ def compute_geobwer(
     )
 
 
-def compute_geobwer_profile(
+def compute_tailgap_profile(
     group_risks: Mapping[Any, float],
     betas: Sequence[float] = (0.05, 0.10, 0.20, 0.30),
     deployment_weights: Mapping[Any, float] | None = None,
 ) -> list[BWERPointEstimate]:
     if len(set(float(beta) for beta in betas)) != len(betas):
         raise ValueError("betas must not contain duplicates.")
-    return [compute_geobwer(group_risks, float(beta), deployment_weights) for beta in betas]
+    return [compute_tailgap(group_risks, float(beta), deployment_weights) for beta in betas]
 
 
 def legacy_whole_slice_bwer(group_risks: Mapping[Any, float], beta: float = 0.10) -> float:
@@ -238,4 +238,4 @@ def bwer_from_arrays(
         weights = custom_weights
     else:
         raise ValueError("deployment_weighting must be equal, empirical, or custom.")
-    return compute_geobwer(group_risks, beta, weights), group_risks, supports
+    return compute_tailgap(group_risks, beta, weights), group_risks, supports

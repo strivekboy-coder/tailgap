@@ -8,8 +8,8 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from rsfm_fairness_audit.bwer_core import BWERPointEstimate, compute_geobwer, fractional_tail_allocation, normalize_deployment_weights
-from rsfm_fairness_audit.geobwer_certification import sharp_geobwer_identification
+from rsfm_fairness_audit.bwer_core import BWERPointEstimate, compute_tailgap, fractional_tail_allocation, normalize_deployment_weights
+from rsfm_fairness_audit.tailgap_certification import sharp_tailgap_identification
 from rsfm_fairness_audit.bwer_protocol import Validity
 
 
@@ -227,7 +227,7 @@ def partial_bwer_bounds(
     if any(lower_map[group] > upper_map[group] for group in groups):
         raise ValueError("Every group risk lower bound must not exceed its upper bound.")
     weights = normalize_deployment_weights(groups, deployment_weights)
-    identification = sharp_geobwer_identification(
+    identification = sharp_tailgap_identification(
         lower_map,
         upper_map,
         beta=beta,
@@ -237,7 +237,7 @@ def partial_bwer_bounds(
     upper = identification.bwer.upper
     point: float | None = None
     if all(math.isclose(lower_map[group], upper_map[group], abs_tol=1e-15) for group in groups):
-        point = compute_geobwer(lower_map, beta, weights).bwer
+        point = compute_tailgap(lower_map, beta, weights).bwer
         lower = point
         upper = point
     return PartialBWERBounds(

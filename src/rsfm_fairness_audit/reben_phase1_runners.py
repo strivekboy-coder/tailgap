@@ -65,7 +65,7 @@ def _cache(root: Path, split: str) -> dict[str, Any]:
     manifest_path = directory / "embedding_cache_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else None
     if manifest is not None:
-        if manifest.get("schema") != "geobwer.reben.embedding_cache.v1":
+        if manifest.get("schema") != "tailgap.reben.embedding_cache.v1":
             raise ValueError(f"Unexpected embedding-cache manifest schema: {manifest_path}")
         if list(manifest.get("embedding_shape", [])) != list(embeddings.shape):
             raise ValueError(f"Manifest embedding shape mismatch: {manifest_path}")
@@ -114,7 +114,7 @@ def _loaded_cache_contract(root: Path, caches: Mapping[str, Mapping[str, Any]]) 
         raise ValueError(f"Embedding dimensions differ across splits: {sorted(dimensions)}")
     manifests_present = {split: cache["manifest"] is not None for split, cache in caches.items()}
     return {
-        "schema": "geobwer.reben.embedding_cache_contract.v1",
+        "schema": "tailgap.reben.embedding_cache_contract.v1",
         "root": str(root),
         "split_counts": {split: len(cache["metadata"]) for split, cache in caches.items()},
         "sample_id_hashes": {split: _sample_hash(cache["metadata"]) for split, cache in caches.items()},
@@ -261,7 +261,7 @@ def validate_paired_cache_contract(
         str(row["sample_id"]) for row in s1_test["metadata"]
     ]
     return {
-        "schema": "geobwer.reben.paired_sensor_shift.preflight.v1",
+        "schema": "tailgap.reben.paired_sensor_shift.preflight.v1",
         "status": "formal_ready",
         "same_embedding_dimension": True,
         "paired_test_sample_count": len(order),
@@ -415,7 +415,7 @@ def run_label_budget_campaign(
     write_csv(selection_path, selections)
     manifest = output / "label_budget_manifest.json"
     manifest.write_text(json.dumps({
-        "schema": "geobwer.reben.label_budget.v1", "status": "complete",
+        "schema": "tailgap.reben.label_budget.v1", "status": "complete",
         "budgets": list(budgets), "seeds": list(seeds),
         "validation_and_test_fixed": True, "nested_by_independent_unit": True,
         "test_used_for_selection": False,
@@ -559,10 +559,10 @@ def run_paired_sensor_shift(
         "delta_mean_bce_risk": by_domain["OOD"]["mean_bce_risk"] - by_domain["ID"]["mean_bce_risk"],
         "delta_mean_risk": by_domain["OOD"]["mean_risk"] - by_domain["ID"]["mean_risk"],
         "delta_tail_risk": by_domain["OOD"]["tail_risk_beta_0_10"] - by_domain["ID"]["tail_risk_beta_0_10"],
-        "delta_geobwer": by_domain["OOD"]["geobwer_beta_0_10"] - by_domain["ID"]["geobwer_beta_0_10"],
+        "delta_tailgap": by_domain["OOD"]["tailgap_beta_0_10"] - by_domain["ID"]["tailgap_beta_0_10"],
     }
     delta["tail_acceleration_minus_mean"] = delta["delta_tail_risk"] - delta["delta_mean_risk"]
-    delta["levelling_down_flag"] = bool(delta["delta_mean_risk"] > 0 and delta["delta_geobwer"] < 0)
+    delta["levelling_down_flag"] = bool(delta["delta_mean_risk"] > 0 and delta["delta_tailgap"] < 0)
     label_delta_rows: list[dict[str, Any]] = []
     for id_row, ood_row in zip(per_class_by_domain["ID"], per_class_by_domain["OOD"]):
         if id_row["class_label"] != ood_row["class_label"]:
@@ -599,7 +599,7 @@ def run_paired_sensor_shift(
     write_csv(country_delta_path, country_delta_rows)
     contract = output / "paired_shift_contract.json"
     contract.write_text(json.dumps({
-        "schema": "geobwer.reben.paired_sensor_shift.v1", "status": "complete",
+        "schema": "tailgap.reben.paired_sensor_shift.v1", "status": "complete",
         "train_domain": "S2", "threshold_calibration_domain": "S2_validation",
         "id_domain": "S2_test", "ood_domain": "S1_test", "same_head": True,
         "model_family": model_family, "model_variant": profile["model_variant"],
@@ -685,7 +685,7 @@ def run_paired_sensor_shift_panel(
     write_csv(country_delta_path, country_deltas)
     manifest = output / "paired_shift_panel_manifest.json"
     manifest.write_text(json.dumps({
-        "schema": "geobwer.reben.paired_sensor_shift_panel.v1", "status": "complete",
+        "schema": "tailgap.reben.paired_sensor_shift_panel.v1", "status": "complete",
         "model_family": model_family,
         "model_variant": PAIRED_MODEL_PROFILES[model_family]["model_variant"],
         "seeds": [int(seed) for seed in seeds], "same_s2_trained_head_within_seed": True,

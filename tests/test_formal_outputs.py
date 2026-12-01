@@ -11,7 +11,7 @@ from rsfm_fairness_audit.formal_outputs import write_multiclass_bundle, write_mu
 from rsfm_fairness_audit.io import read_csv_rows
 
 
-TEST_ROOT = Path("work/geobwer_formal_output_tests")
+TEST_ROOT = Path("work/tailgap_formal_output_tests")
 
 
 def _protocol(task: str) -> BWERProtocol:
@@ -51,7 +51,7 @@ def test_multiclass_bundle_preserves_full_probability_matrix() -> None:
     rows = read_csv_rows(bundle.audit_table)
     assert rows[0]["probabilities_path"] == "probabilities.npz"
     assert rows[0]["independent_unit_id"] == "l1"
-    assert json.loads(bundle.manifest.read_text(encoding="utf-8"))["output_schema"] == "geobwer.multiclass.v1"
+    assert json.loads(bundle.manifest.read_text(encoding="utf-8"))["output_schema"] == "tailgap.multiclass.v1"
 
 
 def test_multiclass_integer_indices_are_not_reinterpreted_as_numeric_class_labels() -> None:

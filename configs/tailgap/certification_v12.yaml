@@ -1,5 +1,5 @@
-metric_version: geobwer_fractional_1.1
-certification_version: geobwer_certification_1.2
+metric_version: tailgap_fractional_1.1
+certification_version: tailgap_certification_1.2
 beta: 0.10
 beta_profile: [0.05, 0.10, 0.20, 0.30]
 deployment_weighting: equal
@@ -34,4 +34,4 @@ risk_spec:
   threshold_source: not_applicable
   task_adapter: generic
   class_mapping_hash: ""
-  version: geobwer_risk_spec_v1
+  version: tailgap_risk_spec_v1

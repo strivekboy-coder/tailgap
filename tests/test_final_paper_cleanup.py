@@ -25,11 +25,11 @@ def test_experiment8_excludes_stage_d_and_keeps_validation_gate_separate() -> No
     stage_rows = []
     for seed in (42, 73, 101):
         for stage, split in (("A", "test_id"), ("A", "test_shifted"), ("B", "test"), ("C", "test")):
-            stage_rows.append({"seed": str(seed), "stage": stage, "split_role": split, "macro_auroc": ".8", "mean_risk": ".2", "tail_risk_beta_0_10": ".3", "geobwer_beta_0_10": ".1"})
+            stage_rows.append({"seed": str(seed), "stage": stage, "split_role": split, "macro_auroc": ".8", "mean_risk": ".2", "tail_risk_beta_0_10": ".3", "tailgap_beta_0_10": ".1"})
     recovery_rows = []
     for seed in (42, 73, 101):
         for stage in ("B", "C"):
-            for metric in ("macro_auroc", "mean_risk", "tail_risk_beta_0_10", "geobwer_beta_0_10"):
+            for metric in ("macro_auroc", "mean_risk", "tail_risk_beta_0_10", "tailgap_beta_0_10"):
                 recovery_rows.append({"seed": str(seed), "split_role": "test", "stage": stage, "metric": metric, "recovery": ".5"})
     stages, recovery = build_experiment8_tables(stage_rows, recovery_rows)
     assert len(stages) == 16

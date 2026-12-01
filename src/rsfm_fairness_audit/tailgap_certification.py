@@ -8,10 +8,10 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from rsfm_fairness_audit.bwer_core import compute_geobwer, fractional_tail_allocation, normalize_deployment_weights
+from rsfm_fairness_audit.bwer_core import compute_tailgap, fractional_tail_allocation, normalize_deployment_weights
 
 
-CERTIFICATION_VERSION = "geobwer_certification_1.2"
+CERTIFICATION_VERSION = "tailgap_certification_1.2"
 
 
 class NoHarmDecision(str, Enum):
@@ -150,11 +150,11 @@ def _sharp_upper_vertex_enumeration(
             group: upper[group] if choices[index] else lower[group]
             for index, group in enumerate(groups)
         }
-        best = max(best, compute_geobwer(risks, beta, weights).bwer)
+        best = max(best, compute_tailgap(risks, beta, weights).bwer)
     return float(best)
 
 
-def sharp_geobwer_identification(
+def sharp_tailgap_identification(
     risk_lower: Mapping[Any, float],
     risk_upper: Mapping[Any, float],
     *,
@@ -163,9 +163,9 @@ def sharp_geobwer_identification(
     point_risks: Mapping[Any, float] | None = None,
     max_general_weight_groups: int = 16,
 ) -> SharpBWERIdentification:
-    """Map one simultaneous group-risk box to M/T/GeoBWER intervals.
+    """Map one simultaneous group-risk box to M/T/Tailgap intervals.
 
-    The lower GeoBWER endpoint is exact for arbitrary deployment weights.  The
+    The lower Tailgap endpoint is exact for arbitrary deployment weights.  The
     upper endpoint is exact for the primary equal-slice measure and, for small
     custom-weight problems, by exhaustive box-vertex enumeration.  Large
     custom-weight problems retain a transparent monotone endpoint fallback.
@@ -183,7 +183,7 @@ def sharp_geobwer_identification(
             raise ValueError("point_risks must match the risk-box group universe.")
         if any(point_map[group] < lower[group] - 1e-12 or point_map[group] > upper[group] + 1e-12 for group in groups):
             raise ValueError("point_risks must lie inside the simultaneous risk box.")
-    point = compute_geobwer(point_map, beta, weights)
+    point = compute_tailgap(point_map, beta, weights)
     mean_low = float(sum(weights[group] * lower[group] for group in groups))
     mean_high = float(sum(weights[group] * upper[group] for group in groups))
     tail_low = fractional_tail_allocation(lower, beta, weights)[0]
@@ -232,14 +232,14 @@ def paired_risk_triple_from_boxes(
     mean_harm_tolerance: float = 0.0,
     tail_harm_tolerance: float = 0.0,
 ) -> PairedRiskTriple:
-    identified_a = sharp_geobwer_identification(
+    identified_a = sharp_tailgap_identification(
         lower_a,
         upper_a,
         beta=beta,
         deployment_weights=deployment_weights,
         point_risks=point_a,
     )
-    identified_b = sharp_geobwer_identification(
+    identified_b = sharp_tailgap_identification(
         lower_b,
         upper_b,
         beta=beta,

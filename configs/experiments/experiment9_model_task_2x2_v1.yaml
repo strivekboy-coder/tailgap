@@ -1,4 +1,4 @@
-schema: geobwer.experiment9.model_task_matrix_config.v1
+schema: tailgap.experiment9.model_task_matrix_config.v1
 models: [dofav2, terramind]
 tasks: [fmow, reben]
 cells:
@@ -14,7 +14,7 @@ cell_status:
     drive_path: data/project/outputs/experiment9_terramind_fmow_v1
     sample_count: 30000
     seeds: [42, 73, 101]
-    geobwer_audit: complete
+    tailgap_audit: complete
     scientific_provenance:
       correction_type: Sentinel-2_DN_validity_guard_correction
       prescan: {min: 0.0, max: 28000.0, q999_max: 28000.0}
@@ -29,7 +29,7 @@ comparison_contract:
   native_model_preprocessing_allowed: true
   model_pipeline_estimand: true
   backbone_only_causal_claim: false
-  average_raw_geobwer_across_tasks: false
+  average_raw_tailgap_across_tasks: false
 analysis:
   within_task: [rank, primary_risk, M, T, D, mean_tail_consistency]
   cross_task: [within_task_standardized_effect, descriptive_model_x_task_interaction]

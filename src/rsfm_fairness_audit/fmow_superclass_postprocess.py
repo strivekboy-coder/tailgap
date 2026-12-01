@@ -9,7 +9,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from rsfm_fairness_audit.bwer_core import compute_geobwer
+from rsfm_fairness_audit.bwer_core import compute_tailgap
 from rsfm_fairness_audit.bwer_inference import (
     paired_bwer_comparison,
     simultaneous_group_risk_band,
@@ -28,7 +28,7 @@ from rsfm_fairness_audit.fmow_superclass_feasibility import (
     load_fmow_superclass_taxonomy,
 )
 from rsfm_fairness_audit.formal_outputs import file_sha256
-from rsfm_fairness_audit.geobwer import audit_rows
+from rsfm_fairness_audit.tailgap import audit_rows
 from rsfm_fairness_audit.io import read_csv_rows, write_csv
 from rsfm_fairness_audit.persistent_cache import persist_output
 
@@ -74,7 +74,7 @@ def _sharp_fixed_universe_bounds(
     fixed_group_count: int,
     beta: float,
 ) -> tuple[float, float]:
-    """Sharp GeoBWER bounds when unsupported group risks lie in [0, 1]."""
+    """Sharp Tailgap bounds when unsupported group risks lie in [0, 1]."""
 
     known = np.asarray(known_risks, dtype=float)
     if (
@@ -98,7 +98,7 @@ def _sharp_fixed_universe_bounds(
                 for index in range(unknown)
             }
         )
-        lower = min(lower, compute_geobwer(risks, beta).bwer)
+        lower = min(lower, compute_tailgap(risks, beta).bwer)
     upper = 0.0
     for ones in range(unknown + 1):
         risks = {
@@ -111,7 +111,7 @@ def _sharp_fixed_universe_bounds(
                 for index in range(unknown)
             }
         )
-        upper = max(upper, compute_geobwer(risks, beta).bwer)
+        upper = max(upper, compute_tailgap(risks, beta).bwer)
     return max(0.0, lower), min(1.0 - float(beta), upper)
 
 
@@ -233,11 +233,11 @@ def _point_metrics(
     *,
     beta: float,
 ) -> dict[str, float]:
-    point = compute_geobwer(_mean_risks(rows, axis, cells), beta=beta)
+    point = compute_tailgap(_mean_risks(rows, axis, cells), beta=beta)
     return {
         "mean_risk": float(point.mean_risk),
         "tail_risk": float(point.tail_risk),
-        "geobwer": float(point.bwer),
+        "tailgap": float(point.bwer),
     }
 
 
@@ -247,7 +247,7 @@ def _clip_paired_interval(
     *,
     beta: float,
 ) -> tuple[float, float]:
-    """Intersect a raw difference CI with the known GeoBWER parameter space."""
+    """Intersect a raw difference CI with the known Tailgap parameter space."""
     bound = 1.0 - float(beta)
     return max(-bound, float(low)), min(bound, float(high))
 
@@ -259,7 +259,7 @@ def _levelling_down_status(
     tolerance: float = 1e-12,
 ) -> tuple[bool, str, str]:
     """Flag a smaller gap caused by worse mean risk without tail improvement."""
-    delta_gap = float(metrics_a["geobwer"]) - float(metrics_b["geobwer"])
+    delta_gap = float(metrics_a["tailgap"]) - float(metrics_b["tailgap"])
     delta_mean = float(metrics_a["mean_risk"]) - float(metrics_b["mean_risk"])
     delta_tail = float(metrics_a["tail_risk"]) - float(metrics_b["tail_risk"])
     if (
@@ -305,13 +305,13 @@ def _summarize_paired_seeds(
     metrics = (
         "dofav2_mean_risk",
         "dofav2_tail_risk",
-        "dofav2_geobwer",
+        "dofav2_tailgap",
         "resnet50_mean_risk",
         "resnet50_tail_risk",
-        "resnet50_geobwer",
+        "resnet50_tailgap",
         "delta_mean_risk",
         "delta_tail_risk",
-        "delta_geobwer",
+        "delta_tailgap",
     )
     for axis, rows in sorted(by_axis.items()):
         ordered = sorted(rows, key=lambda row: int(row["seed"]))
@@ -420,7 +420,7 @@ def run_fmow_superclass_postprocess(
     resnet_source_root: str | Path,
     output_dir: str | Path,
     persistent_output_dir: str | Path | None = None,
-    geobwer_protocol: str | Path = Path("configs/geobwer/fmow_sentinel.yaml"),
+    tailgap_protocol: str | Path = Path("configs/tailgap/fmow_sentinel.yaml"),
     seeds: Sequence[int] = (42, 73, 101),
     n_bootstrap: int = 2000,
 ) -> dict[str, Path]:
@@ -441,7 +441,7 @@ def run_fmow_superclass_postprocess(
     freeze = _json_object(freeze_path, "axis-role freeze")
     if (
         freeze.get("schema")
-        != "geobwer.fmow.superclass_axis_role_freeze.v1"
+        != "tailgap.fmow.superclass_axis_role_freeze.v1"
         or freeze.get("status")
         != "frozen_before_resnet50_superclass_results"
     ):
@@ -559,7 +559,7 @@ def run_fmow_superclass_postprocess(
     )
     if (
         overlay_manifest.get("schema")
-        != "geobwer.fmow.dofav2_provenance_overlay.v1"
+        != "tailgap.fmow.dofav2_provenance_overlay.v1"
         or overlay_manifest.get("source_artifacts_immutable") is not True
         or overlay_manifest.get("geography_contract_hash")
         != geography["contract_hash"]
@@ -567,10 +567,10 @@ def run_fmow_superclass_postprocess(
         raise FmowSuperclassPostprocessError(
             "DOFA provenance overlay is not the frozen immutable lineage overlay."
         )
-    protocol = BWERProtocol.from_mapping(load_yaml(geobwer_protocol))
+    protocol = BWERProtocol.from_mapping(load_yaml(tailgap_protocol))
     if overlay_manifest.get("protocol_hash") != protocol.signature:
         raise FmowSuperclassPostprocessError(
-            "DOFA overlay protocol differs from the requested GeoBWER protocol."
+            "DOFA overlay protocol differs from the requested Tailgap protocol."
         )
     region_protocol = replace(
         protocol,
@@ -625,7 +625,7 @@ def run_fmow_superclass_postprocess(
         )
         if (
             completion.get("schema")
-            != "geobwer.fmow.resnet50_seed_completion.v1"
+            != "tailgap.fmow.resnet50_seed_completion.v1"
             or completion.get("complete") is not True
             or int(completion.get("seed", -1)) != int(seed)
             or completion.get("protocol_hash") != protocol.signature
@@ -752,8 +752,8 @@ def run_fmow_superclass_postprocess(
                         "fixed_universe_cell_count": fixed_count,
                         "identified_supported_cell_count": len(known),
                         "unidentified_cell_count": fixed_count - len(known),
-                        "partial_geobwer_lower": lower,
-                        "partial_geobwer_upper": upper,
+                        "partial_tailgap_lower": lower,
+                        "partial_tailgap_upper": upper,
                         "risk_bounds_for_unidentified_cells": "[0,1]",
                         "bounds_status": "sharp_given_supported_cell_point_risks",
                     }
@@ -821,20 +821,20 @@ def run_fmow_superclass_postprocess(
                     "seed": int(seed),
                     "axis": axis,
                     "evidence_role": role,
-                    "delta_definition": "GeoBWER(DOFAv2)-GeoBWER(ResNet50)",
+                    "delta_definition": "Tailgap(DOFAv2)-Tailgap(ResNet50)",
                     "dofav2_mean_risk": metrics_a["mean_risk"],
                     "dofav2_tail_risk": metrics_a["tail_risk"],
-                    "dofav2_geobwer": metrics_a["geobwer"],
+                    "dofav2_tailgap": metrics_a["tailgap"],
                     "resnet50_mean_risk": metrics_b["mean_risk"],
                     "resnet50_tail_risk": metrics_b["tail_risk"],
-                    "resnet50_geobwer": metrics_b["geobwer"],
+                    "resnet50_tailgap": metrics_b["tailgap"],
                     "delta_mean_risk": (
                         metrics_a["mean_risk"] - metrics_b["mean_risk"]
                     ),
                     "delta_tail_risk": (
                         metrics_a["tail_risk"] - metrics_b["tail_risk"]
                     ),
-                    "delta_geobwer": comparison.delta_bwer,
+                    "delta_tailgap": comparison.delta_bwer,
                     "raw_ci_low": comparison.ci_low,
                     "raw_ci_high": comparison.ci_high,
                     "ci_low": comparison.ci_low,
@@ -961,7 +961,7 @@ def run_fmow_superclass_postprocess(
                 }
             )
 
-    paired_path = output / "same_seed_common_support_paired_geobwer.csv"
+    paired_path = output / "same_seed_common_support_paired_tailgap.csv"
     seed_summary_path = output / "three_seed_paired_summary.csv"
     partial_path = output / "fixed_universe_partial_identification.csv"
     panel_path = output / "six_cell_simultaneous_paired_risk.csv"
@@ -995,7 +995,7 @@ def run_fmow_superclass_postprocess(
     write_csv(coverage_path, coverage_rows)
     interpretation_path = output / "comparison_interpretation_contract.json"
     interpretation = {
-        "schema": "geobwer.fmow.comparison_interpretation.v1",
+        "schema": "tailgap.fmow.comparison_interpretation.v1",
         "paired_estimand": "DOFAv2_minus_ResNet50",
         "pairing_unit": "same_sample_id",
         "dependence_cluster": "site_id",
@@ -1009,13 +1009,13 @@ def run_fmow_superclass_postprocess(
             "lower": -(1.0 - protocol.beta),
             "upper": 1.0 - protocol.beta,
             "interpretation": (
-                "reporting-only tightening using the known GeoBWER range; "
+                "reporting-only tightening using the known Tailgap range; "
                 "it does not replace the raw interval"
             ),
         },
-        "required_joint_metrics": ["mean_risk", "tail_risk", "geobwer"],
+        "required_joint_metrics": ["mean_risk", "tail_risk", "tailgap"],
         "levelling_down_definition": (
-            "a model has lower GeoBWER but higher mean risk and no lower tail risk"
+            "a model has lower Tailgap but higher mean risk and no lower tail risk"
         ),
         "six_cell_simultaneity_scope": (
             "within each seed across exactly the six preregistered cells"
@@ -1038,7 +1038,7 @@ def run_fmow_superclass_postprocess(
             [
                 "# fMoW frozen superclass scientific interpretation",
                 "",
-                "GeoBWER must be interpreted jointly with mean and tail risk. "
+                "Tailgap must be interpreted jointly with mean and tail risk. "
                 "A smaller gap alone is not evidence of a safer or better model.",
                 "",
                 "## Pairing contract",
@@ -1069,7 +1069,7 @@ def run_fmow_superclass_postprocess(
     }
     manifest_path = output / "postprocess_manifest.json"
     manifest = {
-        "schema": "geobwer.fmow.superclass_frozen_postprocess.v2",
+        "schema": "tailgap.fmow.superclass_frozen_postprocess.v2",
         "formal_evidence": True,
         "source_artifacts_modified": False,
         "axis_role_freeze_sha256": file_sha256(freeze_path),
@@ -1086,7 +1086,7 @@ def run_fmow_superclass_postprocess(
         "comparison_direction": "DOFAv2_minus_ResNet50",
         "source_sha256": source_after,
         "artifacts": {
-            "paired_geobwer": {
+            "paired_tailgap": {
                 "filename": paired_path.name,
                 "sha256": file_sha256(paired_path),
             },
@@ -1136,7 +1136,7 @@ def run_fmow_superclass_postprocess(
         label="fmow-superclass-frozen-postprocess-complete",
     )
     return {
-        "paired_geobwer": paired_path,
+        "paired_tailgap": paired_path,
         "three_seed_paired_summary": seed_summary_path,
         "partial_identification": partial_path,
         "six_cell_panel": panel_path,

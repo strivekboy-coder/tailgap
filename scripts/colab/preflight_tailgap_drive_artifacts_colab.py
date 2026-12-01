@@ -13,7 +13,7 @@ from rsfm_fairness_audit.drive_artifact_preflight import run_drive_preflight  # 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Read-only inventory of existing Google Drive artifacts before GeoBWER formal jobs.")
+    parser = argparse.ArgumentParser(description="Read-only inventory of existing Google Drive artifacts before Tailgap formal jobs.")
     parser.add_argument(
         "--root",
         action="append",
@@ -23,7 +23,7 @@ def main() -> None:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("data/project/outputs/geobwer_final_v2/00_drive_preflight"),
+        default=Path("data/project/outputs/tailgap_final_v2/00_drive_preflight"),
     )
     args = parser.parse_args()
     roots = args.root or [

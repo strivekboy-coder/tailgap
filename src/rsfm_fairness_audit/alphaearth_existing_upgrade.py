@@ -13,8 +13,8 @@ import numpy as np
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol
 from rsfm_fairness_audit.config import load_yaml
 from rsfm_fairness_audit.formal_outputs import file_sha256, write_multiclass_bundle
-from rsfm_fairness_audit.geobwer import audit_rows
-from rsfm_fairness_audit.geobwer_extensions import run_multiclass_uncertainty_suite
+from rsfm_fairness_audit.tailgap import audit_rows
+from rsfm_fairness_audit.tailgap_extensions import run_multiclass_uncertainty_suite
 from rsfm_fairness_audit.io import ensure_dir, read_csv_rows, write_csv
 from rsfm_fairness_audit.persistent_cache import (
     hydrate_output,
@@ -54,7 +54,7 @@ class AlphaEarthExistingUpgradeConfig:
     source_root: Path
     output_dir: Path
     persistent_output_dir: Path | None = None
-    protocol_path: Path = Path("configs/geobwer/alphaearth.yaml")
+    protocol_path: Path = Path("configs/tailgap/alphaearth.yaml")
     model_name: str = "alphaearth_hist_gradient_boosting"
     audit_bootstrap: int = 2000
     conformal_alpha: float = 0.10
@@ -657,7 +657,7 @@ def _write_completion(
     path.write_text(
         json.dumps(
             {
-                "schema": "geobwer.alphaearth_existing_upgrade_completion.v1",
+                "schema": "tailgap.alphaearth_existing_upgrade_completion.v1",
                 "formal_evidence": True,
                 "completion_signature": _completion_signature(signature_payload),
                 "signature_payload": dict(signature_payload),
@@ -692,7 +692,7 @@ def run_alphaearth_existing_upgrade(
     source_hashes = {name: file_sha256(path) for name, path in sources.items()}
     code_commit = _git_commit()
     signature_payload = {
-        "schema": "geobwer.alphaearth_existing_upgrade_signature.v1",
+        "schema": "tailgap.alphaearth_existing_upgrade_signature.v1",
         "code_commit": code_commit,
         "protocol_hash": protocol.signature,
         "source_hashes": source_hashes,
@@ -785,7 +785,7 @@ def run_alphaearth_existing_upgrade(
     calibration_manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.alphaearth_existing_calibration.v1",
+                "schema": "tailgap.alphaearth_existing_calibration.v1",
                 "split_role": "calibration",
                 "test_rows_used": False,
                 "sample_count": len(calibration_rows),
@@ -816,7 +816,7 @@ def run_alphaearth_existing_upgrade(
             "No preregistered AlphaEarth axis has complete group metadata."
         )
     print(
-        f"[alphaearth:existing-upgrade] GeoBWER axes={','.join(complete_axes)}",
+        f"[alphaearth:existing-upgrade] Tailgap axes={','.join(complete_axes)}",
         flush=True,
     )
     raw = audit_rows(
@@ -828,7 +828,7 @@ def run_alphaearth_existing_upgrade(
         n_bootstrap=config.audit_bootstrap,
         seed=config.seed,
     )
-    raw_artifacts = raw.to_report(output / "geobwer_raw")
+    raw_artifacts = raw.to_report(output / "tailgap_raw")
     standardized_axes = tuple(axis for axis in STANDARDIZED_AXES if axis in complete_axes)
     standardized_rows: list[dict[str, Any]] = []
     standardized_artifacts: dict[str, Path] = {}
@@ -844,7 +844,7 @@ def run_alphaearth_existing_upgrade(
             seed=config.seed,
         )
         standardized_artifacts = standardized.to_report(
-            output / "geobwer_class_standardized"
+            output / "tailgap_class_standardized"
         )
         standardized_rows = read_csv_rows(standardized_artifacts["summary"])
     joint_rows = _joint_risk_card(
@@ -881,7 +881,7 @@ def run_alphaearth_existing_upgrade(
             **row,
             "identifiability_interpretation": (
                 "identified_on_all_preregistered_groups"
-                if str(row.get("selective_geobwer_identified", "")).lower()
+                if str(row.get("selective_tailgap_identified", "")).lower()
                 in {"true", "1"}
                 else "not_identified_due_to_zero_accepted_slice"
             ),
@@ -944,7 +944,7 @@ def run_alphaearth_existing_upgrade(
     interpretation.write_text(
         "\n".join(
             [
-                "# AlphaEarth GeoBWER 1.1 existing-output upgrade",
+                "# AlphaEarth Tailgap 1.1 existing-output upgrade",
                 "",
                 "This audit measures agreement with ESA WorldCover. WorldCover is a reference-map product, not perfect ground truth.",
                 "",
@@ -970,7 +970,7 @@ def run_alphaearth_existing_upgrade(
     source_inventory.write_text(
         json.dumps(
             {
-                "schema": "geobwer.alphaearth_source_inventory.v1",
+                "schema": "tailgap.alphaearth_source_inventory.v1",
                 "selection_basis": (
                     "formal eval probability table + formal metrics + legacy BWER evidence; "
                     "raw GEE shard roots are not accepted as result roots"
@@ -990,7 +990,7 @@ def run_alphaearth_existing_upgrade(
     manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.alphaearth_existing_upgrade.v1",
+                "schema": "tailgap.alphaearth_existing_upgrade.v1",
                 "formal_evidence": True,
                 "code_commit": code_commit,
                 "metric_version": protocol.metric_version,
@@ -1026,7 +1026,7 @@ def run_alphaearth_existing_upgrade(
     persist_output(
         output,
         config.persistent_output_dir,
-        label="alphaearth-existing-geobwer-upgrade-complete",
+        label="alphaearth-existing-tailgap-upgrade-complete",
     )
     return {
         "joint_risk_card": output / "joint_risk_card.csv",

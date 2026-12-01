@@ -74,7 +74,7 @@ class FmowClassificationConfig:
     run_bwer: bool = False
     bwer_bootstrap: int = 0
     write_formal_outputs: bool = False
-    geobwer_protocol: Path = Path("configs/geobwer/fmow_sentinel.yaml")
+    tailgap_protocol: Path = Path("configs/tailgap/fmow_sentinel.yaml")
 
 
 @dataclass(frozen=True)
@@ -1282,7 +1282,7 @@ def run_fmow_sentinel_classification(config: FmowClassificationConfig) -> dict[s
     if config.write_formal_outputs:
         if formal_probabilities is None or formal_classes is None:
             raise ValueError("Formal fMoW outputs require a probabilistic linear/softmax head; nearest-centroid/statistics modes are diagnostic only.")
-        protocol = BWERProtocol.from_mapping(load_yaml(config.geobwer_protocol))
+        protocol = BWERProtocol.from_mapping(load_yaml(config.tailgap_protocol))
         checkpoint = metadata.get("checkpoint_path") or dofa_debug.get("linear_probe_checkpoint", "")
         checkpoint_hash = file_sha256(checkpoint) if checkpoint and Path(str(checkpoint)).exists() else ""
         formal_bundle = write_multiclass_bundle(

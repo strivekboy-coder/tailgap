@@ -79,6 +79,6 @@ def test_frozen_table_reaudit_preserves_source_and_writes_new_contract() -> None
     assert sha256_file(bundle.audit_table) == before
     manifest = json.loads(artifacts["manifest"].read_text(encoding="utf-8"))
     assert manifest["source_immutable"] is True
-    assert manifest["certification_version"] == "geobwer_certification_1.2"
+    assert manifest["certification_version"] == "tailgap_certification_1.2"
     assert manifest["evidence_status_by_axis"]["country"] == "formal_confirmed"
     assert artifacts["completion"].exists()

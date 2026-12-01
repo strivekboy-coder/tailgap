@@ -73,8 +73,8 @@ def main() -> None:
 
     env = dict(os.environ)
     env["PYTHONPATH"] = str(repo / "src") + os.pathsep + env.get("PYTHONPATH", "")
-    output_root = args.project_root / "outputs" / "geobwer_final_v3"
-    alpha_root = output_root / "alphaearth_geobwer_spatial_v2"
+    output_root = args.project_root / "outputs" / "tailgap_final_v3"
+    alpha_root = output_root / "alphaearth_tailgap_spatial_v2"
     alpha_csv = _require(alpha_root / "formal_outputs" / "formal_audit_table.csv", "AlphaEarth sample audit")
     dofa_root = output_root / "fmow_dofav2_geo_clean_v1"
     dofa, dofa_discovery = discover_canonical_fmow_seed_tables(

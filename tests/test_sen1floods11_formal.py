@@ -82,7 +82,7 @@ def test_finalizes_labeled_probability_exports_without_test_tuning():
     calibration.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.common_spatial_block_calibration.v2",
+                "schema": "tailgap.sen1floods11.common_spatial_block_calibration.v2",
                 "validity": "valid",
                 "all_models_passed": True,
                 "selection_data": "validation_only",
@@ -103,7 +103,7 @@ def test_finalizes_labeled_probability_exports_without_test_tuning():
         checkpoint_path=checkpoint,
         pretraining_checkpoint_path=pretraining_checkpoint,
         pretraining_checkpoint_sha256=file_sha256(pretraining_checkpoint),
-        protocol_path="configs/geobwer/sen1floods11.yaml",
+        protocol_path="configs/tailgap/sen1floods11.yaml",
         block_calibration_path=calibration,
         metadata_csv=metadata,
         sensor_mode="S2",
@@ -228,7 +228,7 @@ def test_formalization_excludes_all_ignore_only_from_risk_estimand():
     calibration.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.common_spatial_block_calibration.v2",
+                "schema": "tailgap.sen1floods11.common_spatial_block_calibration.v2",
                 "validity": "valid",
                 "all_models_passed": True,
                 "selection_data": "validation_only",
@@ -242,7 +242,7 @@ def test_formalization_excludes_all_ignore_only_from_risk_estimand():
         export,
         WORK / "formal",
         model_name="fixture_model",
-        protocol_path="configs/geobwer/sen1floods11.yaml",
+        protocol_path="configs/tailgap/sen1floods11.yaml",
         block_calibration_path=calibration,
         model_lineage={"model": "fixture_model"},
         dataset_lineage={
@@ -296,7 +296,7 @@ def test_paraguay_complete_s1_missing_but_valid_label_remains_in_risk_table():
     calibration.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.common_spatial_block_calibration.v2",
+                "schema": "tailgap.sen1floods11.common_spatial_block_calibration.v2",
                 "validity": "valid",
                 "all_models_passed": True,
                 "selection_data": "validation_only",
@@ -309,7 +309,7 @@ def test_paraguay_complete_s1_missing_but_valid_label_remains_in_risk_table():
         export,
         WORK / "paraguay_formal",
         model_name="s1_fixture",
-        protocol_path="configs/geobwer/sen1floods11.yaml",
+        protocol_path="configs/tailgap/sen1floods11.yaml",
         block_calibration_path=calibration,
         model_lineage={
             "imputation_policy": "official_train_band_mean_normalized_zero",
@@ -403,7 +403,7 @@ def test_combined_evaluation_preserves_90_plus_15_and_eleven_event_contract():
     calibration.write_text(
         json.dumps(
             {
-                "schema": "geobwer.sen1floods11.common_spatial_block_calibration.v2",
+                "schema": "tailgap.sen1floods11.common_spatial_block_calibration.v2",
                 "validity": "valid",
                 "all_models_passed": True,
                 "selection_data": "validation_only",
@@ -416,7 +416,7 @@ def test_combined_evaluation_preserves_90_plus_15_and_eleven_event_contract():
         standard,
         WORK / "standard_formal",
         model_name="fixture_model",
-        protocol_path="configs/geobwer/sen1floods11.yaml",
+        protocol_path="configs/tailgap/sen1floods11.yaml",
         block_calibration_path=calibration,
         model_lineage={"model": "fixture_model"},
         dataset_lineage={
@@ -432,7 +432,7 @@ def test_combined_evaluation_preserves_90_plus_15_and_eleven_event_contract():
         bolivia,
         WORK / "bolivia_formal",
         model_name="fixture_model",
-        protocol_path="configs/geobwer/sen1floods11.yaml",
+        protocol_path="configs/tailgap/sen1floods11.yaml",
         block_calibration_path=calibration,
         model_lineage={"model": "fixture_model"},
         dataset_lineage={
@@ -448,7 +448,7 @@ def test_combined_evaluation_preserves_90_plus_15_and_eleven_event_contract():
         combined,
         WORK / "combined_formal",
         model_name="fixture_model",
-        protocol_path="configs/geobwer/sen1floods11.yaml",
+        protocol_path="configs/tailgap/sen1floods11.yaml",
         block_calibration_path=calibration,
         model_lineage={"model": "fixture_model"},
         dataset_lineage={
@@ -691,7 +691,7 @@ def test_common_spatial_calibration_writes_auditable_invalid_branch(monkeypatch)
     assert result["status"] == "calibration_invalid"
     assert result["validation_only"] is True
     assert result["common_passing_cells"] == []
-    assert result["inferential_geobwer_permitted"] is False
+    assert result["inferential_tailgap_permitted"] is False
     assert set(result["failures_by_cell"]["25.0"]["failed_models"]) == {
         "model_a",
         "model_b",
@@ -706,7 +706,7 @@ def test_common_spatial_calibration_writes_auditable_invalid_branch(monkeypatch)
     )
     descriptive_payload = json.loads(descriptive.read_text(encoding="utf-8"))
     assert descriptive_payload["status"] == "descriptive_only"
-    assert descriptive_payload["inferential_geobwer_run"] is False
+    assert descriptive_payload["inferential_tailgap_run"] is False
     assert descriptive_payload["bootstrap_run"] is False
 
 

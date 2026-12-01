@@ -15,7 +15,7 @@ from rsfm_fairness_audit.fmow_geography_contract import (  # noqa: E402
     validate_fmow_geography_contract,
 )
 from rsfm_fairness_audit.formal_outputs import file_sha256  # noqa: E402
-from rsfm_fairness_audit.geobwer_panel import run_geobwer_model_panel  # noqa: E402
+from rsfm_fairness_audit.tailgap_panel import run_tailgap_model_panel  # noqa: E402
 from rsfm_fairness_audit.persistent_cache import hydrate_output, persist_output  # noqa: E402
 
 
@@ -37,7 +37,7 @@ def _manifest(path: Path) -> dict:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Build the pre-registered same-seed DOFAv2/ResNet-50 fMoW GeoBWER panel."
+        description="Build the pre-registered same-seed DOFAv2/ResNet-50 fMoW Tailgap panel."
     )
     parser.add_argument("--dofav2-root", type=Path, required=True)
     parser.add_argument(
@@ -63,7 +63,7 @@ def main() -> None:
         require_formal=True,
     )
     overlay = _manifest(args.dofav2_provenance_overlay)
-    if overlay.get("schema") != "geobwer.fmow.dofav2_provenance_overlay.v1":
+    if overlay.get("schema") != "tailgap.fmow.dofav2_provenance_overlay.v1":
         raise RuntimeError("Unsupported DOFA geography-provenance overlay schema.")
     if (
         str(overlay.get("geography_contract_hash") or "")
@@ -129,12 +129,12 @@ def main() -> None:
             tables[name] = table
             current = BWERProtocol.from_mapping(manifest["protocol"])
             if protocol is not None and current.signature != protocol.signature:
-                raise RuntimeError("fMoW models do not share one GeoBWER protocol hash.")
+                raise RuntimeError("fMoW models do not share one Tailgap protocol hash.")
             protocol = current
         pairs.append((dofa_name, baseline_name))
     if protocol is None:
         raise RuntimeError("No formal fMoW protocol could be resolved.")
-    panel = run_geobwer_model_panel(
+    panel = run_tailgap_model_panel(
         tables,
         args.output_dir / "model_panel",
         protocol=protocol,
@@ -149,7 +149,7 @@ def main() -> None:
     design.write_text(
         json.dumps(
             {
-                "schema": "geobwer.fmow.extended_comparison_design.v2",
+                "schema": "tailgap.fmow.extended_comparison_design.v2",
                 "primary_same_protocol_same_seed_pairs": pairs,
                 "geography_contract_hash": geography_contract["contract_hash"],
                 "dofav2_provenance_overlay_sha256": file_sha256(

@@ -11,7 +11,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DRIVE_PROJECT_ROOT = Path("data/project")
-DRIVE_PANEL_ROOT = DRIVE_PROJECT_ROOT / "outputs/geobwer_final_v3/reben_full_panel/croma"
+DRIVE_PANEL_ROOT = DRIVE_PROJECT_ROOT / "outputs/tailgap_final_v3/reben_full_panel/croma"
 LOCAL_CACHE_ROOT = Path("/content/reben_croma_paired_shift_cache")
 LOCAL_OUTPUT = Path("/content/reben_croma_paired_shift_v1")
 DRIVE_OUTPUT = DRIVE_PROJECT_ROOT / "outputs/reben_croma_paired_shift_v1"

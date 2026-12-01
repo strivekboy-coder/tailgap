@@ -111,7 +111,7 @@ def main() -> None:
     event = event.merge(dates, on="event_id", how="left")
     event.to_csv(args.output_dir / "sen1_event_descriptors_without_dem.csv", index=False)
     write_json(args.output_dir / "descriptor_manifest.json", {
-        "schema": "geobwer.paper_supplement.sen1_descriptors.v1", "status": "awaiting_dem_merge",
+        "schema": "tailgap.paper_supplement.sen1_descriptors.v1", "status": "awaiting_dem_merge",
         "sample_count": len(chip), "event_count": int(chip.event_id.nunique()),
         "verified_date_count": int((chip.acquisition_date_status == "verified_from_file_metadata_or_name").sum()),
         "season_policy": "unavailable unless verified from file metadata or filename",

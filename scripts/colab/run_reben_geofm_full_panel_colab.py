@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-"""Final six-model reBEN architecture-by-modality GeoBWER campaign."""
+"""Final six-model reBEN architecture-by-modality Tailgap campaign."""
 
 import argparse
 import gc
@@ -16,9 +16,9 @@ if str(PROJECT_ROOT / "src") not in sys.path:
 from rsfm_fairness_audit.adapters.terramind import validate_terramind_checkpoint  # noqa: E402
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol  # noqa: E402
 from rsfm_fairness_audit.config import load_yaml  # noqa: E402
-from rsfm_fairness_audit.geobwer_panel import run_geobwer_model_panel  # noqa: E402
+from rsfm_fairness_audit.tailgap_panel import run_tailgap_model_panel  # noqa: E402
 from rsfm_fairness_audit.persistent_cache import hydrate_output, persist_output  # noqa: E402
-from rsfm_fairness_audit.reben_croma_geobwer_campaign import (  # noqa: E402
+from rsfm_fairness_audit.reben_croma_tailgap_campaign import (  # noqa: E402
     RebenCROMAConfig,
     calibrate_reben_croma_train_normalization,
     run_reben_croma_campaign,
@@ -46,7 +46,7 @@ def _csv_ints(value: str) -> tuple[int, ...]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Formal CROMA/TerraMind x S1/S2/S1+S2 reBEN campaign and paired GeoBWER panel."
+        description="Formal CROMA/TerraMind x S1/S2/S1+S2 reBEN campaign and paired Tailgap panel."
     )
     parser.add_argument("--lmdb-root", type=Path, required=True)
     parser.add_argument("--metadata-parquet", type=Path, required=True)
@@ -56,7 +56,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--terramind-checkpoint", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--persistent-output-dir", type=Path)
-    parser.add_argument("--protocol", type=Path, default=PROJECT_ROOT / "configs/geobwer/reben.yaml")
+    parser.add_argument("--protocol", type=Path, default=PROJECT_ROOT / "configs/tailgap/reben.yaml")
     parser.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto")
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--embedding-chunk-size", type=int, default=4096)
@@ -134,7 +134,7 @@ def _common_kwargs(
         "metadata_snow_cloud_parquet": args.metadata_snow_cloud_parquet,
         "output_dir": output,
         "persistent_output_dir": persistent,
-        "geobwer_protocol": args.protocol,
+        "tailgap_protocol": args.protocol,
         "device": args.device,
         "batch_size": args.batch_size,
         "embedding_chunk_size": args.embedding_chunk_size,
@@ -248,7 +248,7 @@ def main() -> None:
                 if args.persistent_output_dir
                 else None
             ),
-            geobwer_protocol=args.protocol,
+            tailgap_protocol=args.protocol,
             sensor_modes=MODES,
             seeds=seeds,
             max_epochs=args.supervised_max_epochs,
@@ -286,7 +286,7 @@ def main() -> None:
         manifest.write_text(
             json.dumps(
                 {
-                    "schema": "geobwer.reben.geofm_full_panel_diagnostic.v1",
+                    "schema": "tailgap.reben.geofm_full_panel_diagnostic.v1",
                     "formal_evidence": False,
                     "reason": "explicit_bounded_real_gpu_smoke",
                     "max_samples_per_split": args.diagnostic_max_samples,
@@ -324,7 +324,7 @@ def main() -> None:
             ),
         )
     )
-    panel = run_geobwer_model_panel(
+    panel = run_tailgap_model_panel(
         model_tables,
         args.output_dir / "model_panel",
         protocol=protocol,
@@ -338,7 +338,7 @@ def main() -> None:
     manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.reben.geofm_full_panel.v2",
+                "schema": "tailgap.reben.geofm_full_panel.v2",
                 "formal_evidence": True,
                 "design": "3_architectures_x_3_modalities_x_3_seeds",
                 "seeds": list(seeds),

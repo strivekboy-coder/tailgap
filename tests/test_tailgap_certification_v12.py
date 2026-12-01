@@ -4,12 +4,12 @@ import itertools
 
 import numpy as np
 
-from rsfm_fairness_audit.bwer_core import compute_geobwer, fractional_tail_allocation
+from rsfm_fairness_audit.bwer_core import compute_tailgap, fractional_tail_allocation
 from rsfm_fairness_audit.bwer_standardization import partial_bwer_bounds
-from rsfm_fairness_audit.geobwer_certification import (
+from rsfm_fairness_audit.tailgap_certification import (
     NoHarmDecision,
     paired_risk_triple_from_boxes,
-    sharp_geobwer_identification,
+    sharp_tailgap_identification,
 )
 
 
@@ -18,7 +18,7 @@ def _vertex_extrema(lower: dict[str, float], upper: dict[str, float], beta: floa
     groups = tuple(lower)
     for choices in itertools.product((0, 1), repeat=len(groups)):
         risks = {group: (upper[group] if choices[index] else lower[group]) for index, group in enumerate(groups)}
-        values.append(compute_geobwer(risks, beta).bwer)
+        values.append(compute_tailgap(risks, beta).bwer)
     return min(values), max(values)
 
 
@@ -30,7 +30,7 @@ def test_sharp_equal_measure_upper_matches_exhaustive_vertices() -> None:
             high_values = low_values + rng.uniform(0.0, 1.0 - low_values)
             lower = {f"g{i}": float(low_values[i]) for i in range(group_count)}
             upper = {f"g{i}": float(high_values[i]) for i in range(group_count)}
-            result = sharp_geobwer_identification(lower, upper, beta=beta)
+            result = sharp_tailgap_identification(lower, upper, beta=beta)
             _, brute_upper = _vertex_extrema(lower, upper, beta)
             assert result.exact_upper
             assert np.isclose(result.bwer.upper, brute_upper, atol=1e-12)
@@ -40,10 +40,10 @@ def test_sharp_lower_matches_dense_grid_for_two_groups() -> None:
     lower = {"a": 0.1, "b": 0.35}
     upper = {"a": 0.8, "b": 0.9}
     for beta in (0.2, 0.5, 0.75):
-        result = sharp_geobwer_identification(lower, upper, beta=beta)
+        result = sharp_tailgap_identification(lower, upper, beta=beta)
         grid = np.linspace(0.0, 1.0, 501)
         values = [
-            compute_geobwer({"a": a, "b": b}, beta).bwer
+            compute_tailgap({"a": a, "b": b}, beta).bwer
             for a in grid[(grid >= lower["a"]) & (grid <= upper["a"])]
             for b in grid[(grid >= lower["b"]) & (grid <= upper["b"])]
         ]
@@ -57,7 +57,7 @@ def test_partial_identification_uses_sharp_box_and_collapses_on_complete_support
     assert exact.exact_lower and exact.exact_upper
 
     partial = partial_bwer_bounds({"a": 0.0, "b": 0.4}, {"a": 0.6, "b": 1.0}, beta=0.5)
-    legacy_upper = compute_geobwer({"a": 0.6, "b": 1.0}, 0.5).tail_risk
+    legacy_upper = compute_tailgap({"a": 0.6, "b": 1.0}, 0.5).tail_risk
     assert 0.0 <= partial.lower <= partial.upper <= legacy_upper
 
 
@@ -99,13 +99,13 @@ def test_sharp_band_is_never_wider_than_legacy_lipschitz_fallbacks() -> None:
     risks = {"a": 0.15, "b": 0.35, "c": 0.80, "d": 0.90}
     lower = {group: max(0.0, value - 0.08) for group, value in risks.items()}
     upper = {group: min(1.0, value + 0.08) for group, value in risks.items()}
-    result = sharp_geobwer_identification(lower, upper, beta=0.25, point_risks=risks)
+    result = sharp_tailgap_identification(lower, upper, beta=0.25, point_risks=risks)
     errors = {group: 0.08 for group in risks}
     tail_error, _ = fractional_tail_allocation(errors, beta=0.25)
     weighted_radius = tail_error + np.mean(tuple(errors.values()))
     tv_radius = 2.0 * (1.0 - 0.25) * max(errors.values())
     legacy_radius = min(weighted_radius, tv_radius)
-    point = compute_geobwer(risks, beta=0.25).bwer
+    point = compute_tailgap(risks, beta=0.25).bwer
     legacy_low = max(0.0, point - legacy_radius)
     legacy_high = min(0.75, point + legacy_radius)
     assert result.bwer.lower >= legacy_low - 1e-12
@@ -113,7 +113,7 @@ def test_sharp_band_is_never_wider_than_legacy_lipschitz_fallbacks() -> None:
 
 
 def test_tail_regime_discloses_single_slice_dominance() -> None:
-    single = compute_geobwer({"a": 0.9, "b": 0.2, "c": 0.1}, beta=0.1)
-    broad = compute_geobwer({"a": 0.9, "b": 0.8, "c": 0.1}, beta=0.8)
+    single = compute_tailgap({"a": 0.9, "b": 0.2, "c": 0.1}, beta=0.1)
+    broad = compute_tailgap({"a": 0.9, "b": 0.8, "c": 0.1}, beta=0.8)
     assert single.allocation.tail_regime == "worst_slice"
     assert broad.allocation.tail_regime == "multi_slice_tail"

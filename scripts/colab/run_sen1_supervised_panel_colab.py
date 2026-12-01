@@ -27,7 +27,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "Protocol-matched ResNet34-U-Net S1/S2/S1+S2 Sen1Floods11 panel. "
-            "Writes validation and test probability maps; GeoBWER finalization waits for "
+            "Writes validation and test probability maps; Tailgap finalization waits for "
             "the common all-model spatial calibration."
         )
     )

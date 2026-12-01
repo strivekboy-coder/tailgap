@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from rsfm_fairness_audit.bwer_core import compute_geobwer
+from rsfm_fairness_audit.bwer_core import compute_tailgap
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol
 from rsfm_fairness_audit.fmow_resnet50_campaign import (
     FmowResNet50CampaignConfig,
@@ -263,7 +263,7 @@ def test_sharp_fixed_universe_bounds_match_small_grid() -> None:
     )
     grid = np.linspace(0.0, 1.0, 101)
     values = [
-        compute_geobwer(
+        compute_tailgap(
             {
                 "known_0": known[0],
                 "known_1": known[1],
@@ -283,8 +283,8 @@ def test_sharp_fixed_universe_bounds_match_small_grid() -> None:
 def test_fmow_v2_clips_ci_and_flags_levelling_down() -> None:
     assert _clip_paired_interval(-1.4, 1.3, beta=0.1) == (-0.9, 0.9)
     flagged, model, reason = _levelling_down_status(
-        {"mean_risk": 0.79, "tail_risk": 1.0, "geobwer": 0.21},
-        {"mean_risk": 0.77, "tail_risk": 1.0, "geobwer": 0.23},
+        {"mean_risk": 0.79, "tail_risk": 1.0, "tailgap": 0.21},
+        {"mean_risk": 0.77, "tail_risk": 1.0, "tailgap": 0.23},
     )
     assert flagged is True
     assert model == "dofav2"
@@ -301,13 +301,13 @@ def test_fmow_v2_three_seed_summary_preserves_direction_and_ranges() -> None:
                 "evidence_role": "secondary",
                 "dofav2_mean_risk": 0.79,
                 "dofav2_tail_risk": 1.0,
-                "dofav2_geobwer": 0.21,
+                "dofav2_tailgap": 0.21,
                 "resnet50_mean_risk": 0.77,
                 "resnet50_tail_risk": 1.0,
-                "resnet50_geobwer": 0.21 - delta,
+                "resnet50_tailgap": 0.21 - delta,
                 "delta_mean_risk": 0.02,
                 "delta_tail_risk": 0.0,
-                "delta_geobwer": delta,
+                "delta_tailgap": delta,
                 "raw_ci_low": -0.9,
                 "raw_ci_high": 0.9,
                 "direct_multiplier_ci_low": -0.2,
@@ -318,7 +318,7 @@ def test_fmow_v2_three_seed_summary_preserves_direction_and_ranges() -> None:
     summary = _summarize_paired_seeds(rows)
     assert len(summary) == 1
     assert summary[0]["seed_count"] == 3
-    assert summary[0]["delta_geobwer_direction_consistency"] == "negative"
+    assert summary[0]["delta_tailgap_direction_consistency"] == "negative"
     assert summary[0]["levelling_down_seed_count"] == 3
-    assert summary[0]["delta_geobwer_min"] == pytest.approx(-0.03)
-    assert summary[0]["delta_geobwer_max"] == pytest.approx(-0.01)
+    assert summary[0]["delta_tailgap_min"] == pytest.approx(-0.03)
+    assert summary[0]["delta_tailgap_max"] == pytest.approx(-0.01)

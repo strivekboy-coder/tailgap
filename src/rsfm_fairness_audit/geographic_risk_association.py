@@ -28,7 +28,7 @@ from rsfm_fairness_audit.fmow_geographic_identity import (
 )
 
 
-SCHEMA = "geobwer.geographic_risk_association.preregistered.v3"
+SCHEMA = "tailgap.geographic_risk_association.preregistered.v3"
 GEOGRAPHIC_SUMMARY_MIN_UNITS = 20
 DW_TO_WORLDCOVER = {"0": "80", "1": "10", "2": "30", "3": "90", "4": "40", "5": "20", "6": "50", "7": "60", "8": "70"}
 VARIABLES = {

@@ -1,4 +1,4 @@
-schema: geobwer.geographic_risk_association.preregistered.v1
+schema: tailgap.geographic_risk_association.preregistered.v1
 execution: {cpu_only: true, training: false, large_external_downloads: false}
 analysis_population:
   alphaearth: frozen_test_spatial_blocks

@@ -6,11 +6,11 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from rsfm_fairness_audit.bwer_core import BWERPointEstimate, compute_geobwer, fractional_tail_allocation, normalize_deployment_weights
+from rsfm_fairness_audit.bwer_core import BWERPointEstimate, compute_tailgap, fractional_tail_allocation, normalize_deployment_weights
 from rsfm_fairness_audit.bwer_protocol import CERTIFICATION_VERSION, Validity
-from rsfm_fairness_audit.geobwer_certification import (
+from rsfm_fairness_audit.tailgap_certification import (
     paired_risk_triple_from_boxes,
-    sharp_geobwer_identification,
+    sharp_tailgap_identification,
 )
 
 
@@ -115,7 +115,7 @@ class PairedSimultaneousRiskBoxes:
     """One joint max-t band for two models on aligned units and clusters.
 
     The boxes are intentionally exposed separately from the non-linear
-    GeoBWER propagation so fixed-universe callers can replace unsupported
+    Tailgap propagation so fixed-universe callers can replace unsupported
     groups by their preregistered RiskSpec bounds without pretending that a
     sparse group was statistically estimated.
     """
@@ -408,17 +408,17 @@ def simultaneous_standardized_risk_band(
     )
 
 
-def certify_geobwer_from_band(
+def certify_tailgap_from_band(
     band: SimultaneousRiskBand,
     *,
     beta: float,
     deployment_weights: Mapping[Any, float] | None = None,
 ) -> CertifiedBWER:
     if band.validity != Validity.VALID:
-        raise ValueError(f"Cannot certify GeoBWER from invalid band: {band.validity.value}")
+        raise ValueError(f"Cannot certify Tailgap from invalid band: {band.validity.value}")
     estimates = band.estimate_dict()
     weights = normalize_deployment_weights(tuple(estimates), deployment_weights)
-    point = compute_geobwer(estimates, beta, weights)
+    point = compute_tailgap(estimates, beta, weights)
     errors = band.half_width_dict()
     tail_error, _ = fractional_tail_allocation(errors, beta, weights)
     mean_error = float(sum(weights[group] * errors[group] for group in estimates))
@@ -428,7 +428,7 @@ def certify_geobwer_from_band(
     # band yields a second valid Lipschitz radius. Taking the smaller of two
     # valid radii preserves coverage and can be much sharper near beta=1.
     total_variation_radius = float(2.0 * (1.0 - float(beta)) * max(errors.values(), default=0.0))
-    identification = sharp_geobwer_identification(
+    identification = sharp_tailgap_identification(
         dict(band.lower),
         dict(band.upper),
         beta=beta,
@@ -467,7 +467,7 @@ def certify_geobwer_from_band(
     )
 
 
-def certified_geobwer(
+def certified_tailgap(
     losses: Sequence[float],
     groups: Sequence[Any],
     clusters: Sequence[Any],
@@ -494,7 +494,7 @@ def certified_geobwer(
     )
     if band.validity != Validity.VALID:
         estimates = band.estimate_dict()
-        point = compute_geobwer(estimates, beta, deployment_weights)
+        point = compute_tailgap(estimates, beta, deployment_weights)
         return CertifiedBWER(
             validity=band.validity,
             point=point,
@@ -513,7 +513,7 @@ def certified_geobwer(
             sharp_exact_upper=False,
             message=band.message,
         )
-    return certify_geobwer_from_band(band, beta=beta, deployment_weights=deployment_weights)
+    return certify_tailgap_from_band(band, beta=beta, deployment_weights=deployment_weights)
 
 
 def paired_simultaneous_risk_boxes(
@@ -625,8 +625,8 @@ def paired_bwer_comparison(
     lower_b = dict(boxes.lower_b)
     upper_b = dict(boxes.upper_b)
     weights = normalize_deployment_weights(names_a, deployment_weights)
-    point_a = compute_geobwer(risks_a, beta, weights)
-    point_b = compute_geobwer(risks_b, beta, weights)
+    point_a = compute_tailgap(risks_a, beta, weights)
+    point_b = compute_tailgap(risks_b, beta, weights)
     triple = paired_risk_triple_from_boxes(
         lower_a,
         upper_a,
@@ -661,8 +661,8 @@ def paired_bwer_comparison(
             for index, group in enumerate(names_a)
         }
         direct_deltas[replicate] = (
-            compute_geobwer(perturbed_a, beta, weights).bwer
-            - compute_geobwer(perturbed_b, beta, weights).bwer
+            compute_tailgap(perturbed_a, beta, weights).bwer
+            - compute_tailgap(perturbed_b, beta, weights).bwer
         )
     alpha = 1.0 - confidence_level
     direct_low, direct_high = np.quantile(
@@ -796,7 +796,7 @@ def honest_confirmed_bwer(
     for discovery_name, confirmation_name in (("A", "B"), ("B", "A")):
         discovery_risks = risks_by_partition[discovery_name]
         confirmation_risks = risks_by_partition[confirmation_name]
-        discovery_point = compute_geobwer(discovery_risks, beta, weights)
+        discovery_point = compute_tailgap(discovery_risks, beta, weights)
         selected = dict(discovery_point.allocation.selected_mass)
         confirmed_tail = float(sum(selected[group] * confirmation_risks[group] for group in group_names) / float(beta))
         confirmed_mean = float(sum(weights[group] * confirmation_risks[group] for group in group_names))
@@ -1070,7 +1070,7 @@ def calibrate_spatial_block_scale(
             low = dict(band.lower)
             high = dict(band.upper)
             null_cover += int(all(low[group] <= 0.5 <= high[group] for group in group_names))
-            false_positive += int(certify_geobwer_from_band(band, beta=beta).lower_confidence_bound > 0.0)
+            false_positive += int(certify_tailgap_from_band(band, beta=beta).lower_confidence_bound > 0.0)
             signal_band = simultaneous_group_risk_band(
                 signal_loss,
                 group_values,
@@ -1081,7 +1081,7 @@ def calibrate_spatial_block_scale(
                 min_clusters_per_group=2,
             )
             if signal_band.validity == Validity.VALID:
-                power += int(certify_geobwer_from_band(signal_band, beta=beta).lower_confidence_bound > 0.0)
+                power += int(certify_tailgap_from_band(signal_band, beta=beta).lower_confidence_bound > 0.0)
         denominator = max(valid_simulations, 1)
         coverage = null_cover / denominator
         fpr = false_positive / denominator

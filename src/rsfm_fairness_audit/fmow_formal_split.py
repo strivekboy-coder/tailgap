@@ -193,7 +193,7 @@ def build_fmow_formal_split(
         if observed != holdout_categories:
             raise FmowFormalSplitError(f"{split} does not retain every holdout category.")
     contract = {
-        "schema": "geobwer.fmow.formal_split.v1",
+        "schema": "tailgap.fmow.formal_split.v1",
         "source_split_column": source_split_column,
         "train_source_split": train_source_split,
         "holdout_source_split": holdout_source_split,

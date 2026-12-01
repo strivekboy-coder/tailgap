@@ -8,7 +8,7 @@ from rsfm_fairness_audit.evidence_rebuild_v060 import (
     run_alphaearth_validation_spatial_recalibration,
     run_fmow_same_seed_paired_v12,
     run_reben_fixed_universe_v12,
-    run_sen1_event_geobwer,
+    run_sen1_event_tailgap,
     run_cluster_uncertainty_v060,
     seal_evidence_output,
     run_fmow_proper_score_sensitivity,
@@ -18,7 +18,7 @@ from rsfm_fairness_audit.evidence_rebuild_v060 import (
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="CPU-only GeoBWER v0.6 evidence rebuild")
+    parser = argparse.ArgumentParser(description="CPU-only Tailgap v0.6 evidence rebuild")
     sub = parser.add_subparsers(dest="stage", required=True)
     fmow = sub.add_parser("fmow-paired")
     for seed in (42, 73, 101):
@@ -42,7 +42,7 @@ def main() -> None:
     alpha.add_argument("--calibration-bundle-b64", type=Path, required=True)
     alpha.add_argument("--test-bundle-b64", type=Path, required=True)
     alpha.add_argument("--eval-metadata", type=Path, required=True)
-    alpha.add_argument("--protocol", type=Path, default=Path("configs/geobwer/alphaearth.yaml"))
+    alpha.add_argument("--protocol", type=Path, default=Path("configs/tailgap/alphaearth.yaml"))
     alpha.add_argument("--output-dir", type=Path, required=True)
     alpha.add_argument("--simulations", type=int, default=200)
     alpha.add_argument("--calibration-bootstrap", type=int, default=500)
@@ -92,7 +92,7 @@ def main() -> None:
             min_clusters=args.min_clusters,
         )
     elif args.stage == "sen1-event":
-        paths = run_sen1_event_geobwer(
+        paths = run_sen1_event_tailgap(
             event_metrics=args.event_metrics,
             output_dir=args.output_dir,
         )

@@ -20,8 +20,8 @@ from rsfm_fairness_audit.formal_outputs import file_sha256
 from rsfm_fairness_audit.io import read_csv_rows, write_csv
 
 
-TAXONOMY_SCHEMA = "geobwer.fmow.superclass_taxonomy.v1"
-FEASIBILITY_SCHEMA = "geobwer.fmow.superclass_feasibility.v1"
+TAXONOMY_SCHEMA = "tailgap.fmow.superclass_taxonomy.v1"
+FEASIBILITY_SCHEMA = "tailgap.fmow.superclass_feasibility.v1"
 DEFAULT_TAXONOMY = (
     Path(__file__).resolve().parents[2]
     / "configs"
@@ -454,7 +454,7 @@ def scan_fmow_superclass_feasibility(
         "# fMoW Superclass Feasibility Scan",
         "",
         "This is metadata-only design evidence. It does not use model "
-        "predictions, losses, GeoBWER values, or uncertainty outputs.",
+        "predictions, losses, Tailgap values, or uncertainty outputs.",
         "",
         f"- Metadata SHA-256: `{manifest['metadata']['sha256']}`",
         f"- Taxonomy SHA-256: `{manifest['taxonomy']['sha256']}`",

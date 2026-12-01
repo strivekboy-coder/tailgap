@@ -536,7 +536,7 @@ def run_sen1_19model_descriptive_postprocess(
     _write_csv(degeneracy_path, [{key: row[key] for key in row if key in diagnostic_fields} for row in metrics])
     source_contract = output / "source_contract.json"
     source_contract.write_text(json.dumps({
-        "schema": "geobwer.sen1floods11.19model_descriptive_source.v1",
+        "schema": "tailgap.sen1floods11.19model_descriptive_source.v1",
         "status": "bound",
         "source_artifacts_formal": True,
         "derived_result_status": "descriptive_only",
@@ -584,7 +584,7 @@ def run_sen1_19model_descriptive_postprocess(
         "per-chip flood-IoU risk at threshold 0.5. The panel reports validation, standard "
         "test, Bolivia holdout, and their 105-chip combined held-out population.\n\n"
         "This is descriptive evidence only. The pre-registered common spatial calibration "
-        "failed; no inferential GeoBWER, bootstrap significance, or model-panel fairness "
+        "failed; no inferential Tailgap, bootstrap significance, or model-panel fairness "
         "claim is produced here. Pooled-pixel IoU is retained only as a secondary diagnostic "
         "and must not be confused with mean per-chip IoU. U-Net and TerraMind share the "
         "official 512 grid and form the primary same-grid comparison panel. Prithvi uses "
@@ -594,7 +594,7 @@ def run_sen1_19model_descriptive_postprocess(
     )
     manifest = output / "postprocess_manifest.json"
     manifest.write_text(json.dumps({
-        "schema": "geobwer.sen1floods11.19model_descriptive_postprocess.v1",
+        "schema": "tailgap.sen1floods11.19model_descriptive_postprocess.v1",
         "status": "descriptive_only_complete",
         "formal_evidence": False,
         "source_artifacts_formal": True,
@@ -604,7 +604,7 @@ def run_sen1_19model_descriptive_postprocess(
         "metric_row_count": len(metrics),
         "event_row_count": len(event_rows),
         "risk_definition": RISK_DEFINITION,
-        "inferential_geobwer_run": False,
+        "inferential_tailgap_run": False,
         "bootstrap_run": False,
         "source_contract_sha256": file_sha256(source_contract),
     }, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -622,7 +622,7 @@ def run_sen1_19model_descriptive_postprocess(
     ]
     completion = output / "completion_contract.json"
     completion.write_text(json.dumps({
-        "schema": "geobwer.sen1floods11.19model_descriptive_completion.v1",
+        "schema": "tailgap.sen1floods11.19model_descriptive_completion.v1",
         "status": "complete",
         "formal_evidence": False,
         "model_count": 19,

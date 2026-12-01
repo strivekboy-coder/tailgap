@@ -8,13 +8,13 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from rsfm_fairness_audit.bwer_core import BWERPointEstimate, bwer_from_arrays, compute_geobwer_profile
+from rsfm_fairness_audit.bwer_core import BWERPointEstimate, bwer_from_arrays, compute_tailgap_profile
 from rsfm_fairness_audit.bwer_inference import (
     CertifiedBWER,
     HonestConfirmedBWER,
     PairedBWERComparison,
-    certified_geobwer,
-    certify_geobwer_from_band,
+    certified_tailgap,
+    certify_tailgap_from_band,
     honest_confirmed_bwer,
     paired_bwer_comparison,
     simultaneous_group_risk_band,
@@ -54,7 +54,7 @@ def _native(value: Any) -> Any:
 
 
 @dataclass(frozen=True)
-class GeoBWERAxisResult:
+class TailgapAxisResult:
     axis: str
     validity: Validity
     point: BWERPointEstimate | None
@@ -148,9 +148,9 @@ class GeoBWERAxisResult:
 
 
 @dataclass(frozen=True)
-class GeoBWERAudit:
+class TailgapAudit:
     protocol: BWERProtocol
-    axes: tuple[GeoBWERAxisResult, ...]
+    axes: tuple[TailgapAxisResult, ...]
     schema: SchemaValidation | None = None
 
     @property
@@ -232,12 +232,12 @@ class GeoBWERAudit:
     def to_report(self, output_dir: str | Path) -> dict[str, Path]:
         output = ensure_dir(output_dir)
         artifacts = {
-            "protocol": output / "geobwer_protocol.json",
-            "summary": output / "geobwer_summary.csv",
-            "by_group": output / "geobwer_by_group.csv",
-            "profile": output / "geobwer_profile.csv",
-            "report_card": output / "geobwer_report_card.json",
-            "report": output / "geobwer_report.md",
+            "protocol": output / "tailgap_protocol.json",
+            "summary": output / "tailgap_summary.csv",
+            "by_group": output / "tailgap_by_group.csv",
+            "profile": output / "tailgap_profile.csv",
+            "report_card": output / "tailgap_report_card.json",
+            "report": output / "tailgap_report.md",
         }
         artifacts["protocol"].write_text(json.dumps(self.protocol.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
         payload = _native(self.to_dict())
@@ -268,7 +268,7 @@ class GeoBWERAudit:
         write_csv(artifacts["by_group"], by_group)
         write_csv(artifacts["profile"], profile_rows)
         lines = [
-            "# GeoBWER Audit Report",
+            "# Tailgap Audit Report",
             "",
             f"- Metric version: `{self.protocol.metric_version}`",
             f"- Protocol hash: `{self.protocol.signature}`",
@@ -279,7 +279,7 @@ class GeoBWERAudit:
             f"- Dependence design: `{self.protocol.dependence_design}`",
             f"- Inference: `{self.protocol.inference_method}`",
             "",
-            "| Axis | Validity | Mean risk | Tail risk | GeoBWER | 95% CI | LCB |",
+            "| Axis | Validity | Mean risk | Tail risk | Tailgap | 95% CI | LCB |",
             "|---|---|---:|---:|---:|---:|---:|",
         ]
         for axis in self.axes:
@@ -326,7 +326,7 @@ def audit(
     formal: bool = True,
     n_bootstrap: int = 2000,
     seed: int = 42,
-) -> GeoBWERAudit:
+) -> TailgapAudit:
     protocol = protocol or BWERProtocol()
     protocol.risk_spec.validate_values(loss)
     if formal and protocol.inference_target == "slice_superpopulation":
@@ -381,11 +381,11 @@ def audit(
     if clusters is not None and len(clusters) != len(y):
         raise ValueError("cluster_id/spatial_block_id must align with loss.")
     if formal and protocol.inference_method != "none" and clusters is None:
-        raise ValueError("Formal GeoBWER inference requires cluster_id or spatial_block_id; no i.i.d. fallback is permitted.")
+        raise ValueError("Formal Tailgap inference requires cluster_id or spatial_block_id; no i.i.d. fallback is permitted.")
     balance_values = None if balance is None else np.asarray([str(value) for value in balance], dtype=object)
     if balance_values is not None and len(balance_values) != len(y):
         raise ValueError("balance must align with loss.")
-    results: list[GeoBWERAxisResult] = []
+    results: list[TailgapAxisResult] = []
     for axis, raw_values in axes.items():
         group_values = np.asarray([str(value) for value in raw_values], dtype=object)
         grouped_support = {group: int(np.sum(group_values == group)) for group in sorted(set(group_values.tolist()))}
@@ -421,7 +421,7 @@ def audit(
                 required_group_universe=tuple(expected_groups),
             )
             results.append(
-                GeoBWERAxisResult(
+                TailgapAxisResult(
                     axis=str(axis),
                     validity=Validity.NOT_IDENTIFIED_SELECTIVE_COVERAGE,
                     point=None,
@@ -473,7 +473,7 @@ def audit(
         custom = _custom_axis_weights(deployment_weights, str(axis))
         if len(included) < protocol.min_slices:
             results.append(
-                GeoBWERAxisResult(
+                TailgapAxisResult(
                     axis=str(axis),
                     validity=Validity.INSUFFICIENT_SLICES,
                     point=None,
@@ -534,7 +534,7 @@ def audit(
                         deployment_weights=bound_weights,
                     )
                 results.append(
-                    GeoBWERAxisResult(
+                    TailgapAxisResult(
                         axis=str(axis),
                         validity=standardization.validity,
                         point=None,
@@ -563,8 +563,8 @@ def audit(
             if custom is None:
                 raise ValueError("A custom deployment weight mapping is required by the protocol.")
             weights = custom
-        point = compute_geobwer_profile(group_risks, (protocol.beta,), weights)[0]
-        profile = tuple(compute_geobwer_profile(group_risks, protocol.beta_profile, weights))
+        point = compute_tailgap_profile(group_risks, (protocol.beta,), weights)[0]
+        profile = tuple(compute_tailgap_profile(group_risks, protocol.beta_profile, weights))
         estimand_identity = build_estimand_identity(
             protocol,
             axis=str(axis),
@@ -630,13 +630,13 @@ def audit(
                     min_clusters_per_group=protocol.min_clusters_for_inference,
                 )
                 if standardized_band.validity == Validity.VALID:
-                    certified = certify_geobwer_from_band(standardized_band, beta=protocol.beta, deployment_weights=weights)
+                    certified = certify_tailgap_from_band(standardized_band, beta=protocol.beta, deployment_weights=weights)
                     validity = certified.validity if certified.validity != Validity.VALID else validity
                 else:
                     validity = standardized_band.validity
                     message = standardized_band.message
             else:
-                certified = certified_geobwer(
+                certified = certified_tailgap(
                     y[mask],
                     group_values[mask],
                     clusters[mask],
@@ -652,7 +652,7 @@ def audit(
                 if certified.message:
                     message = certified.message
         results.append(
-            GeoBWERAxisResult(
+            TailgapAxisResult(
                 axis=str(axis),
                 validity=validity,
                 point=point,
@@ -671,7 +671,7 @@ def audit(
                 message=message,
             )
         )
-    return GeoBWERAudit(protocol=protocol, axes=tuple(results))
+    return TailgapAudit(protocol=protocol, axes=tuple(results))
 
 
 def audit_rows(
@@ -688,7 +688,7 @@ def audit_rows(
     required_group_universe: Mapping[str, Sequence[Any]] | None = None,
     n_bootstrap: int = 2000,
     seed: int = 42,
-) -> GeoBWERAudit:
+) -> TailgapAudit:
     if not rows:
         raise ValueError("Formal audit table is empty.")
     if not group_columns:
@@ -739,7 +739,7 @@ def audit_rows(
         n_bootstrap=n_bootstrap,
         seed=seed,
     )
-    return GeoBWERAudit(protocol=result.protocol, axes=result.axes, schema=schema)
+    return TailgapAudit(protocol=result.protocol, axes=result.axes, schema=schema)
 
 
 def compare(
@@ -814,8 +814,8 @@ __all__ = [
     "BWERProtocol",
     "Protocol",
     "Validity",
-    "GeoBWERAudit",
-    "GeoBWERAxisResult",
+    "TailgapAudit",
+    "TailgapAxisResult",
     "audit",
     "audit_rows",
     "compare",

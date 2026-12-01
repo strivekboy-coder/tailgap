@@ -6,7 +6,7 @@ from typing import Any, Sequence
 
 import numpy as np
 
-from rsfm_fairness_audit.bwer_core import compute_geobwer
+from rsfm_fairness_audit.bwer_core import compute_tailgap
 
 
 @dataclass(frozen=True)
@@ -23,7 +23,7 @@ class ClusterUncertaintyResult:
     set_size_fraction: float
     mean_cluster_miscoverage: float
     tail_cluster_miscoverage: float
-    cluster_miscoverage_geobwer: float
+    cluster_miscoverage_tailgap: float
     calibration_risk_ucb: float | None
     evidence_status: str
     guarantee_scope: str
@@ -66,7 +66,7 @@ def _evaluate_lac(
         name: float(1.0 - np.mean(covered[clusters == name]))
         for name in sorted(set(clusters.tolist()))
     }
-    card = compute_geobwer(cluster_risks, beta=0.10)
+    card = compute_tailgap(cluster_risks, beta=0.10)
     return ClusterUncertaintyResult(
         method=method, alpha=float(alpha), threshold=float(threshold),
         calibration_cluster_count=int(calibration_clusters), test_cluster_count=len(cluster_risks),
@@ -76,7 +76,7 @@ def _evaluate_lac(
         mean_set_size=float(np.mean(sets.sum(axis=1))),
         set_size_fraction=float(np.mean(sets.sum(axis=1)) / probabilities.shape[1]),
         mean_cluster_miscoverage=card.mean_risk, tail_cluster_miscoverage=card.tail_risk,
-        cluster_miscoverage_geobwer=card.bwer,
+        cluster_miscoverage_tailgap=card.bwer,
         calibration_risk_ucb=calibration_risk_ucb,
         evidence_status=evidence_status, guarantee_scope=guarantee_scope,
     )

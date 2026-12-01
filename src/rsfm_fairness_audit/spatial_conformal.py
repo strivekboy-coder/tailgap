@@ -6,7 +6,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from rsfm_fairness_audit.geobwer_uncertainty import (
+from rsfm_fairness_audit.tailgap_uncertainty import (
     UncertaintyProtocolError,
     multiclass_nonconformity_scores,
 )
@@ -207,7 +207,7 @@ def spatial_localization_preflight(
     config: SpatialConformalConfig,
 ) -> dict[str, Any]:
     report: dict[str, Any] = {
-        "schema": "geobwer.spatial_localization_preflight.v1",
+        "schema": "tailgap.spatial_localization_preflight.v1",
         "task_geometry": str(task_geometry),
         "config": asdict(config),
         "formal_anchor": (
@@ -283,7 +283,7 @@ def spatial_localization_preflight(
                 "reason": (
                     "A task-correct geographically localized CRC with the required guarantee "
                     "has not been established; retain the formal global CRC and audit its "
-                    "spatial/event slices with GeoBWER."
+                    "spatial/event slices with Tailgap."
                 ),
             }
         )

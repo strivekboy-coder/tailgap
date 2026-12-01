@@ -7,14 +7,14 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Mapping
 
 
-RISK_SPEC_VERSION = "geobwer_risk_spec_v1"
+RISK_SPEC_VERSION = "tailgap_risk_spec_v1"
 
 
 @dataclass(frozen=True)
 class RiskSpec:
-    """Versioned definition of the loss that enters a GeoBWER audit.
+    """Versioned definition of the loss that enters a Tailgap audit.
 
-    GeoBWER is a deviation functional over *risks*.  Formal certification is
+    Tailgap is a deviation functional over *risks*.  Formal certification is
     therefore only meaningful after the direction, bounds, aggregation unit,
     reference target, and any threshold/ignore policy have been frozen.
     """
@@ -38,7 +38,7 @@ class RiskSpec:
             raise ValueError("RiskSpec.name must be non-empty.")
         if self.direction != "higher_is_worse":
             raise ValueError(
-                "Formal GeoBWER requires a loss/risk with direction=higher_is_worse; "
+                "Formal Tailgap requires a loss/risk with direction=higher_is_worse; "
                 "convert utility scores to a bounded loss before auditing."
             )
         low, high = float(self.lower_bound), float(self.upper_bound)

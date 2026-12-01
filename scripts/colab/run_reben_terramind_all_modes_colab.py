@@ -24,7 +24,7 @@ from rsfm_fairness_audit.adapters.terramind import (  # noqa: E402
 )
 from rsfm_fairness_audit.bwer_protocol import BWERProtocol  # noqa: E402
 from rsfm_fairness_audit.config import load_yaml  # noqa: E402
-from rsfm_fairness_audit.geobwer_panel import run_geobwer_model_panel  # noqa: E402
+from rsfm_fairness_audit.tailgap_panel import run_tailgap_model_panel  # noqa: E402
 from rsfm_fairness_audit.persistent_cache import hydrate_output, persist_output  # noqa: E402
 from rsfm_fairness_audit.reben_terramind_campaign import (  # noqa: E402
     RebenTerraMindConfig,
@@ -37,7 +37,7 @@ MODES = ("S1", "S2", "S1+S2")
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Formal reBEN TerraMind S1/S2/S1+S2 campaign plus paired common-unit GeoBWER panel."
+        description="Formal reBEN TerraMind S1/S2/S1+S2 campaign plus paired common-unit Tailgap panel."
     )
     parser.add_argument("--lmdb-root", type=Path, required=True)
     parser.add_argument("--metadata-parquet", type=Path, required=True)
@@ -49,7 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="Drive mirror; --output-dir must remain on local /content storage.",
     )
-    parser.add_argument("--protocol", type=Path, default=PROJECT_ROOT / "configs/geobwer/reben.yaml")
+    parser.add_argument("--protocol", type=Path, default=PROJECT_ROOT / "configs/tailgap/reben.yaml")
     parser.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto")
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--embedding-chunk-size", type=int, default=4096)
@@ -99,7 +99,7 @@ def main() -> None:
                 persistent_output_dir=persistent_dir,
                 sensor_mode=mode,
                 terramind_checkpoint_path=args.checkpoint,
-                geobwer_protocol=args.protocol,
+                tailgap_protocol=args.protocol,
                 device=args.device,
                 batch_size=args.batch_size,
                 embedding_chunk_size=args.embedding_chunk_size,
@@ -118,7 +118,7 @@ def main() -> None:
         persist_output(local_dir, persistent_dir, label=f"reben-{mode}-complete")
         _release_accelerator_memory()
 
-    panel = run_geobwer_model_panel(
+    panel = run_tailgap_model_panel(
         model_tables,
         args.output_dir / "model_panel",
         protocol=protocol,
@@ -131,7 +131,7 @@ def main() -> None:
     manifest.write_text(
         json.dumps(
             {
-                "schema": "geobwer.reben.terramind_all_modes.v1",
+                "schema": "tailgap.reben.terramind_all_modes.v1",
                 "formal_evidence": True,
                 "sensor_modes": list(MODES),
                 "terramind_revision": TERRAMIND_OFFICIAL_REVISION,

@@ -52,13 +52,13 @@ def _export(path: Path, sample_ids: list[str]) -> None:
 
 def test_sen1_profile_selects_on_validation_only_and_seals_outputs() -> None:
     drive = _case()
-    final = drive / "outputs" / "geobwer_final_v3"
+    final = drive / "outputs" / "tailgap_final_v3"
     metadata = final / "sen1_19model_descriptive_v2" / "official_446_metadata_binding.csv"
     _write_metadata(metadata)
     model_roots = [
-        final / "sen1_geobwer_v0428" / "supervised" / "s1" / "seed_42" / "probabilities",
-        final / "sen1_geobwer_v0434" / "terramind_final" / "s1" / "seed_42" / "probabilities",
-        final / "sen1_geobwer_v0432" / "prithvi_final" / "probabilities",
+        final / "sen1_tailgap_v0428" / "supervised" / "s1" / "seed_42" / "probabilities",
+        final / "sen1_tailgap_v0434" / "terramind_final" / "s1" / "seed_42" / "probabilities",
+        final / "sen1_tailgap_v0432" / "prithvi_final" / "probabilities",
     ]
     split_ids = {
         "validation": ["Ghana_1", "Pakistan_1"],
@@ -90,7 +90,7 @@ def test_sen1_profile_selects_on_validation_only_and_seals_outputs() -> None:
     assert all(row["spatial_inference_valid"] == "False" for row in profile)
     bolivia = [row for row in profile if row["split"] == "bolivia_holdout"]
     assert bolivia
-    assert {row["event_geobwer_identified"] for row in bolivia} == {"False"}
+    assert {row["event_tailgap_identified"] for row in bolivia} == {"False"}
     assert {row["event_gap_interpretation"] for row in bolivia} == {
         "single_event_structural_zero_not_between_event_disparity"
     }

@@ -1,5 +1,5 @@
 {
-  "schema": "geobwer.fmow.geography_code_policy.v1",
+  "schema": "tailgap.fmow.geography_code_policy.v1",
   "policy_id": "fmow_country_code_policy_v1",
   "validation_scope": "syntax_plus_explicit_exceptions",
   "preserve_raw_country_values": true,

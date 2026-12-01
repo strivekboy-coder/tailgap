@@ -11,8 +11,8 @@ import pytest
 
 from rsfm_fairness_audit.terratorch_predict_cli import (
     TerraTorchPredictCLIError,
-    _geobwer_cli_class,
-    filter_geobwer_predict_callbacks,
+    _tailgap_cli_class,
+    filter_tailgap_predict_callbacks,
     main,
 )
 
@@ -31,20 +31,20 @@ def _callback_fixture() -> tuple[list[object], object, object, object]:
     rich = _callback("lightning.pytorch.callbacks.progress.rich_progress", "RichProgressBar")
     checkpoint = _callback("lightning.pytorch.callbacks.model_checkpoint", "ModelCheckpoint")
     default = _callback("terratorch.cli_tools", "CustomWriter")
-    geobwer = _callback(
+    tailgap = _callback(
         "rsfm_fairness_audit.terratorch_exports",
-        "GeoBWERProbabilityWriter",
+        "TailgapProbabilityWriter",
     )
-    return [rich, checkpoint, geobwer, default], rich, checkpoint, geobwer
+    return [rich, checkpoint, tailgap, default], rich, checkpoint, tailgap
 
 
-def test_filter_removes_only_exact_terratorch_writer_and_retains_geobwer():
-    callbacks, rich, checkpoint, geobwer = _callback_fixture()
+def test_filter_removes_only_exact_terratorch_writer_and_retains_tailgap():
+    callbacks, rich, checkpoint, tailgap = _callback_fixture()
     original = tuple(callbacks)
-    retained, report = filter_geobwer_predict_callbacks(callbacks)
+    retained, report = filter_tailgap_predict_callbacks(callbacks)
 
     assert callbacks == list(original)
-    assert retained == [rich, checkpoint, geobwer]
+    assert retained == [rich, checkpoint, tailgap]
     assert retained is not callbacks
     assert sum(
         _callback_id(callback)
@@ -55,13 +55,13 @@ def test_filter_removes_only_exact_terratorch_writer_and_retains_geobwer():
         _callback_id(callback)
         == (
             "rsfm_fairness_audit.terratorch_exports",
-            "GeoBWERProbabilityWriter",
+            "TailgapProbabilityWriter",
         )
         for callback in retained
     ) == 1
     assert report["lifecycle"] == "after_cli_instantiation_before_trainer_predict"
     assert report["terratorch_custom_writer_count"] == 0
-    assert report["geobwer_probability_writer_count"] == 1
+    assert report["tailgap_probability_writer_count"] == 1
 
 
 @pytest.mark.parametrize(
@@ -71,7 +71,7 @@ def test_filter_removes_only_exact_terratorch_writer_and_retains_geobwer():
             [
                 _callback(
                     "rsfm_fairness_audit.terratorch_exports",
-                    "GeoBWERProbabilityWriter",
+                    "TailgapProbabilityWriter",
                 )
             ],
             "default CustomWriter",
@@ -82,44 +82,44 @@ def test_filter_removes_only_exact_terratorch_writer_and_retains_geobwer():
                 _callback("terratorch.cli_tools", "CustomWriter"),
                 _callback(
                     "rsfm_fairness_audit.terratorch_exports",
-                    "GeoBWERProbabilityWriter",
+                    "TailgapProbabilityWriter",
                 ),
             ],
             "default CustomWriter",
         ),
         (
             [_callback("terratorch.cli_tools", "CustomWriter")],
-            "exactly one GeoBWERProbabilityWriter",
+            "exactly one TailgapProbabilityWriter",
         ),
     ],
 )
 def test_filter_hard_fails_on_callback_contract_drift(callbacks, match):
     with pytest.raises(TerraTorchPredictCLIError, match=match):
-        filter_geobwer_predict_callbacks(callbacks)
+        filter_tailgap_predict_callbacks(callbacks)
 
 
 def test_before_predict_filters_after_instantiation_without_in_loop_mutation(capsys):
-    callbacks, rich, checkpoint, geobwer = _callback_fixture()
+    callbacks, rich, checkpoint, tailgap = _callback_fixture()
 
     class BaseCLI:
         def before_predict(self) -> None:
             self.parent_before_predict_called = True
 
-    cli = _geobwer_cli_class(BaseCLI)()
+    cli = _tailgap_cli_class(BaseCLI)()
     cli.trainer = SimpleNamespace(callbacks=callbacks)
     original_list = cli.trainer.callbacks
     cli.before_predict()
 
     assert cli.parent_before_predict_called is True
     assert cli.trainer.callbacks is not original_list
-    assert cli.trainer.callbacks == [rich, checkpoint, geobwer]
+    assert cli.trainer.callbacks == [rich, checkpoint, tailgap]
     output = capsys.readouterr().out
     assert '"terratorch_custom_writer_count": 0' in output
-    assert '"geobwer_probability_writer_count": 1' in output
+    assert '"tailgap_probability_writer_count": 1' in output
 
 
 def test_main_temporarily_installs_wrapper_then_restores_terratorch_cli(monkeypatch):
-    callbacks, rich, checkpoint, geobwer = _callback_fixture()
+    callbacks, rich, checkpoint, tailgap = _callback_fixture()
 
     class OriginalCLI:
         pass
@@ -149,7 +149,7 @@ def test_main_temporarily_installs_wrapper_then_restores_terratorch_cli(monkeypa
     assert observed["args"][0] == "predict"
     assert observed["run"] is True
     assert observed["patched_cli"] is not OriginalCLI
-    assert observed["callbacks"] == [rich, checkpoint, geobwer]
+    assert observed["callbacks"] == [rich, checkpoint, tailgap]
     assert cli_tools.MyLightningCLI is OriginalCLI
 
 
@@ -162,26 +162,26 @@ def test_exact_terratorch_1210_callback_and_mapping_writer_path(tmp_path: Path):
     import terratorch
     from terratorch.cli_tools import CustomWriter
 
-    from rsfm_fairness_audit.terratorch_exports import GeoBWERProbabilityWriter
+    from rsfm_fairness_audit.terratorch_exports import TailgapProbabilityWriter
 
     assert terratorch.__version__ == "1.2.10"
     output = tmp_path / "probabilities"
-    geobwer = GeoBWERProbabilityWriter(output_dir=str(output), write_interval="batch")
+    tailgap = TailgapProbabilityWriter(output_dir=str(output), write_interval="batch")
     callbacks = [
         _callback("lightning.pytorch.callbacks.progress.rich_progress", "RichProgressBar"),
-        geobwer,
+        tailgap,
         CustomWriter(write_interval="batch"),
     ]
-    retained, _ = filter_geobwer_predict_callbacks(callbacks)
+    retained, _ = filter_tailgap_predict_callbacks(callbacks)
     assert sum(isinstance(callback, CustomWriter) for callback in retained) == 0
-    assert sum(isinstance(callback, GeoBWERProbabilityWriter) for callback in retained) == 1
+    assert sum(isinstance(callback, TailgapProbabilityWriter) for callback in retained) == 1
 
     trainer = SimpleNamespace(global_rank=0, world_size=1)
 
     class FakeModel:
         pass
 
-    geobwer.on_predict_start(trainer, FakeModel())
+    tailgap.on_predict_start(trainer, FakeModel())
     probabilities = np.asarray(
         [[[[0.8, 0.2], [0.7, 0.1]], [[0.2, 0.8], [0.3, 0.9]]]],
         dtype=np.float32,
@@ -192,7 +192,7 @@ def test_exact_terratorch_1210_callback_and_mapping_writer_path(tmp_path: Path):
         "target": target,
         "filename": ["event-a.tif"],
     }
-    geobwer.write_on_batch_end(
+    tailgap.write_on_batch_end(
         trainer,
         FakeModel(),
         prediction,

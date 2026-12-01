@@ -21,11 +21,11 @@ def build_parser() -> argparse.ArgumentParser:
         action.dest: action.help for action in legacy_commands._choices_actions
     }
     for original, command in legacy_commands.choices.items():
-        name = original.removeprefix("geobwer-")
+        name = original.removeprefix("tailgap-")
         public = commands.add_parser(
             name, parents=[command], add_help=False,
-            help=descriptions.get(original, "").replace("GeoBWER", "Tailgap"),
-            description=(command.description or "").replace("GeoBWER", "Tailgap"),
+            help=descriptions.get(original, ""),
+            description=(command.description or ""),
         )
         public.set_defaults(command=original)
     return parser

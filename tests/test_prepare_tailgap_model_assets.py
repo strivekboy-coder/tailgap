@@ -10,7 +10,7 @@ import uuid
 
 import pytest
 
-from scripts.colab.prepare_geobwer_model_assets_colab import (
+from scripts.colab.prepare_tailgap_model_assets_colab import (
     AssetPreparationError,
     _ensure_drive_cache,
     _prepare_repo,
@@ -32,8 +32,8 @@ def _source_repository(root: Path) -> tuple[Path, str]:
     source = root / "source"
     source.mkdir()
     _git(source, "init")
-    _git(source, "config", "user.email", "geobwer-test@example.invalid")
-    _git(source, "config", "user.name", "GeoBWER Test")
+    _git(source, "config", "user.email", "tailgap-test@example.invalid")
+    _git(source, "config", "user.name", "Tailgap Test")
     tracked = source / "tracked.py"
     tracked.write_text("VERSION = 1\n", encoding="utf-8")
     _git(source, "add", "tracked.py")

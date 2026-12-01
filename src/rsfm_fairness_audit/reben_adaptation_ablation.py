@@ -33,7 +33,7 @@ from rsfm_fairness_audit.reben_sensor_audit import (
 from rsfm_fairness_audit.reben_terramind_campaign import train_streaming_multilabel_probe
 
 
-SCHEMA = "geobwer.reben.s2_to_s1_adaptation_ablation.v1"
+SCHEMA = "tailgap.reben.s2_to_s1_adaptation_ablation.v1"
 
 
 class RebenAdaptationError(RuntimeError):
@@ -246,10 +246,10 @@ def run_reben_adaptation_ablation(
     device: str = "auto",
     stop_recovery: float = 0.80,
     tolerance: float = 0.002,
-    geobwer_protocol: str | Path = Path("configs/geobwer/reben.yaml"),
+    tailgap_protocol: str | Path = Path("configs/tailgap/reben.yaml"),
 ) -> dict[str, Path]:
     output = ensure_dir(output_dir)
-    protocol = BWERProtocol.from_mapping(load_yaml(geobwer_protocol))
+    protocol = BWERProtocol.from_mapping(load_yaml(tailgap_protocol))
     if not math.isclose(protocol.beta, 0.10) or protocol.deployment_weighting != "equal":
         raise RebenAdaptationError("Experiment 8 is frozen to beta=.10 and equal country deployment weights.")
     preflight = validate_paired_cache_contract(s2_cache_root, s1_cache_root)
@@ -329,7 +329,7 @@ def run_reben_adaptation_ablation(
             shifted_slices = evaluated[("A", shifted_role)][1]
             for stage in ("B", "C"):
                 adapted_summary = evaluated[(stage, role)][0]
-                for metric, higher in (("macro_auroc", True), ("macro_ap", True), ("macro_f1", True), ("mean_risk", False), ("tail_risk_beta_0_10", False), ("geobwer_beta_0_10", False)):
+                for metric, higher in (("macro_auroc", True), ("macro_ap", True), ("macro_f1", True), ("mean_risk", False), ("tail_risk_beta_0_10", False), ("tailgap_beta_0_10", False)):
                     recovery = directional_recovery(float(id_summary[metric]), float(shifted_summary[metric]), float(adapted_summary[metric]), higher_is_better=higher)
                     all_recovery.append({"seed": seed, "split_role": role, "stage": stage, "metric": metric,
                                          "id_value": id_summary[metric], "shifted_value": shifted_summary[metric], "adapted_value": adapted_summary[metric], **recovery})
@@ -339,7 +339,7 @@ def run_reben_adaptation_ablation(
                 tail = float(current[(stage, "tail_risk_beta_0_10")]["recovery_clipped"])
                 adapted = evaluated[(stage, role)][0]
                 levelling_down = bool(float(adapted["mean_risk"]) > float(shifted_summary["mean_risk"]) + tolerance
-                                       and float(adapted["geobwer_beta_0_10"]) < float(shifted_summary["geobwer_beta_0_10"]) - tolerance)
+                                       and float(adapted["tailgap_beta_0_10"]) < float(shifted_summary["tailgap_beta_0_10"]) - tolerance)
                 all_consistency.append({
                     "seed": seed, "split_role": role, "stage": stage,
                     "ordinary_auroc_recovery": ordinary, "mean_risk_recovery": mean, "tail_risk_recovery": tail,
@@ -353,7 +353,7 @@ def run_reben_adaptation_ablation(
         decision_recovery = {(row["stage"], row["metric"]): row for row in all_recovery if row["seed"] == seed and row["split_role"] == "validation_decision"}
         c_summary = evaluated[("C", "validation_decision")][0]
         a_shift = evaluated[("A", "validation_decision_shifted")][0]
-        levelling_down = bool(float(c_summary["mean_risk"]) > float(a_shift["mean_risk"]) + tolerance and float(c_summary["geobwer_beta_0_10"]) < float(a_shift["geobwer_beta_0_10"]) - tolerance)
+        levelling_down = bool(float(c_summary["mean_risk"]) > float(a_shift["mean_risk"]) + tolerance and float(c_summary["tailgap_beta_0_10"]) < float(a_shift["tailgap_beta_0_10"]) - tolerance)
         criteria = {
             "macro_auroc_recovery_at_least_target": float(decision_recovery[("C", "macro_auroc")]["recovery_clipped"]) >= stop_recovery,
             "mean_risk_recovery_at_least_target": float(decision_recovery[("C", "mean_risk")]["recovery_clipped"]) >= stop_recovery,
@@ -379,7 +379,7 @@ def run_reben_adaptation_ablation(
     aggregate_stop = all(item["decision"] == "stop_at_C" for item in decisions)
     gate_path = output / "stage_d_gate.json"
     gate_path.write_text(json.dumps({
-        "schema": "geobwer.reben.adaptation_stage_d_gate.v1", "decision": "do_not_run_D" if aggregate_stop else "D_eligible_for_consideration",
+        "schema": "tailgap.reben.adaptation_stage_d_gate.v1", "decision": "do_not_run_D" if aggregate_stop else "D_eligible_for_consideration",
         "rule": f"all seeds must recover >= {stop_recovery:.2f} on validation-only macro AUROC, country mean risk, and beta=.10 tail risk, with no harm and no levelling-down",
         "test_used_for_decision": False, "D_implemented_or_run": False,
         "interpretation": "D remains gated because representation adaptation is justified only if frozen-encoder head retraining is insufficient.",

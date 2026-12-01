@@ -13,11 +13,11 @@ from typing import Any, Iterable, Mapping, Sequence
 
 import numpy as np
 
-from rsfm_fairness_audit.bwer_core import compute_geobwer, compute_geobwer_profile
+from rsfm_fairness_audit.bwer_core import compute_tailgap, compute_tailgap_profile
 from rsfm_fairness_audit.io import ensure_dir, write_csv
 
 
-SCHEMA = "geobwer.optimization_1_7.v1"
+SCHEMA = "tailgap.optimization_1_7.v1"
 BETAS = (0.05, 0.10, 0.20, 0.30)
 
 
@@ -84,7 +84,7 @@ def distribution_metrics(
     mad = _weighted_quantile(np.abs(values - median), masses, 0.5)
     q25 = _weighted_quantile(values, masses, 0.25)
     q75 = _weighted_quantile(values, masses, 0.75)
-    profile = compute_geobwer_profile(clean, betas=betas, deployment_weights=normalized)
+    profile = compute_tailgap_profile(clean, betas=betas, deployment_weights=normalized)
     primary = min(profile, key=lambda item: abs(item.beta - 0.10))
     return {
         "slice_count": len(clean),
@@ -101,8 +101,8 @@ def distribution_metrics(
         "worst_mean_gap": primary.worst_group_gap,
         "worst_minus_mean": primary.worst_group_gap,
         "tail_risk_beta_0_10": primary.tail_risk,
-        "geobwer_beta_0_10": primary.bwer,
-        "geobwer": primary.bwer,
+        "tailgap_beta_0_10": primary.bwer,
+        "tailgap": primary.bwer,
         "tail_effective_groups_beta_0_10": primary.allocation.tail_effective_groups,
         "tail_regime_beta_0_10": primary.allocation.tail_regime,
         "profile": profile,
@@ -174,7 +174,7 @@ def _append_panel(
                 "beta": point.beta,
                 "mean_risk": point.mean_risk,
                 "tail_risk": point.tail_risk,
-                "geobwer": point.bwer,
+                "tailgap": point.bwer,
                 "tail_effective_groups": point.allocation.tail_effective_groups,
                 "tail_regime": point.allocation.tail_regime,
             }
@@ -324,8 +324,8 @@ def synthetic_counterexamples() -> list[dict[str, Any]]:
     scenarios = {
         "same_variance_different_upper_tail_A": [0.10, 0.10, 0.10, 0.10, 0.30],
         "same_variance_different_upper_tail_B": [0.00, 0.20, 0.20, 0.20, 0.20],
-        "same_geobwer_different_body_A": [0.10, 0.10, 0.10, 0.10, 0.30],
-        "same_geobwer_different_body_B": [0.20, 0.20, 0.20, 0.20, 0.40],
+        "same_tailgap_different_body_A": [0.10, 0.10, 0.10, 0.10, 0.30],
+        "same_tailgap_different_body_B": [0.20, 0.20, 0.20, 0.20, 0.40],
         "exceptionally_good_slice": [0.00, 0.30, 0.30, 0.30, 0.30],
         "uniform_reference": [0.20, 0.20, 0.20, 0.20, 0.20],
         "levelling_down_before": [0.10, 0.10, 0.10, 0.10, 0.40],
@@ -365,7 +365,7 @@ def build_terramind_cross_task(snapshot_v050: Path, distribution: Sequence[Mappi
             by_peer[(row["mode"], row["seed"])].append(row)
         for (mode, seed), peers in by_peer.items():
             mean_values = [_float(row["deployment_mean_risk"]) for row in peers]
-            bwer_values = [_float(row["geobwer"]) for row in peers]
+            bwer_values = [_float(row["tailgap"]) for row in peers]
             mean_ranks = _rank(mean_values, lower_is_better=True)
             bwer_ranks = _rank(bwer_values, lower_is_better=True)
             for row, mean_rank, bwer_rank in zip(peers, mean_ranks, bwer_ranks):
@@ -374,9 +374,9 @@ def build_terramind_cross_task(snapshot_v050: Path, distribution: Sequence[Mappi
                         "dataset": "reBEN", "task": "multi_label_classification",
                         "run_id": row["run_id"], "mode": mode, "seed": seed,
                         "mean_risk": row["deployment_mean_risk"], "tail_risk": row["tail_risk"],
-                        "geobwer": row["geobwer"], "aggregate_score": row["macro_ap"],
+                        "tailgap": row["tailgap"], "aggregate_score": row["macro_ap"],
                         "mean_risk_rank_within_task_mode_seed": mean_rank,
-                        "geobwer_rank_within_task_mode_seed": bwer_rank,
+                        "tailgap_rank_within_task_mode_seed": bwer_rank,
                         "peer_count": len(peers), "comparison_role": "within_task_rank_only",
                     })
     sen1_metrics_path = snapshot_v050 / "sen1/unified_19model_metrics.csv"
@@ -392,7 +392,7 @@ def build_terramind_cross_task(snapshot_v050: Path, distribution: Sequence[Mappi
             by_peer[(row["mode"], row["seed"])].append(row)
         for (mode, seed), peers in by_peer.items():
             means = [_float(row["mean_chip_iou_risk"]) for row in peers]
-            gaps = [_float(event_summary.get((row["model"], "event"), {}).get("geobwer_beta_0_10")) for row in peers]
+            gaps = [_float(event_summary.get((row["model"], "event"), {}).get("tailgap_beta_0_10")) for row in peers]
             mean_ranks = _rank(means, lower_is_better=True)
             gap_ranks = _rank(gaps, lower_is_better=True)
             for row, mean_rank, gap_rank, gap in zip(peers, mean_ranks, gap_ranks, gaps):
@@ -403,9 +403,9 @@ def build_terramind_cross_task(snapshot_v050: Path, distribution: Sequence[Mappi
                         "run_id": row["model"], "mode": mode, "seed": seed,
                         "mean_risk": row["mean_chip_iou_risk"],
                         "tail_risk": summary.get("tail_risk_beta_0_10", ""),
-                        "geobwer": gap, "aggregate_score": row["mean_chip_flood_iou"],
+                        "tailgap": gap, "aggregate_score": row["mean_chip_flood_iou"],
                         "mean_risk_rank_within_task_mode_seed": mean_rank,
-                        "geobwer_rank_within_task_mode_seed": gap_rank,
+                        "tailgap_rank_within_task_mode_seed": gap_rank,
                         "peer_count": len(peers), "comparison_role": "within_task_rank_only",
                     })
     return output
@@ -441,7 +441,7 @@ def _plots(slice_rows: Sequence[Mapping[str, Any]], output: Path) -> list[Path]:
             categories = (
                 ("descriptive_low_support", "#999999", "x", "low support"),
                 ("primary_eligible", "#0072B2", "o", "eligible"),
-                ("tail", "#D55E00", "^", "GeoBWER tail"),
+                ("tail", "#D55E00", "^", "Tailgap tail"),
             )
             for category, color, marker, label in categories:
                 selected = [
@@ -515,12 +515,12 @@ def audit_four_task_distribution_coverage(
         metric_complete = bool(panels) and all(
             math.isfinite(_float(row.get(column)))
             for row in panels
-            for column in ("weighted_sd", "worst_mean_gap", "geobwer_beta_0_10")
+            for column in ("weighted_sd", "worst_mean_gap", "tailgap_beta_0_10")
         )
         aliases_complete = bool(panels) and all(
             math.isfinite(_float(row.get(column)))
             for row in panels
-            for column in ("weighted_sd", "weighted_sd", "worst_minus_mean", "geobwer")
+            for column in ("weighted_sd", "weighted_sd", "worst_minus_mean", "tailgap")
         )
         coverage_rows.append({
             "dataset": dataset, "task": task, "panel_count": len(panels),
@@ -528,7 +528,7 @@ def audit_four_task_distribution_coverage(
             "slice_axes": ";".join(sorted({str(row.get("slice_axis")) for row in distribution})),
             "weighted_sd_complete": metric_complete,
             "worst_minus_mean_complete": metric_complete,
-            "geobwer_complete": metric_complete,
+            "tailgap_complete": metric_complete,
             "canonical_aliases_complete": aliases_complete,
             "full_slice_distribution_complete": bool(distribution),
             "primary_eligible_slice_count": sum(str(row.get("presentation_role")) == "primary_eligible" for row in distribution),
@@ -545,10 +545,10 @@ def audit_four_task_distribution_coverage(
     fig, axes = plt.subplots(1, 2, figsize=(9.0, 3.8))
     for dataset in expected:
         rows = [row for row in primary if row.get("dataset") == dataset]
-        axes[0].scatter([_float(row["weighted_sd"]) for row in rows], [_float(row["geobwer_beta_0_10"]) for row in rows], color=palette[dataset], label=dataset, alpha=0.72, s=24)
-        axes[1].scatter([_float(row["worst_mean_gap"]) for row in rows], [_float(row["geobwer_beta_0_10"]) for row in rows], color=palette[dataset], label=dataset, alpha=0.72, s=24)
-    axes[0].set(xlabel="Weighted SD", ylabel="GeoBWER (beta=0.10)")
-    axes[1].set(xlabel="Worst slice − mean risk", ylabel="GeoBWER (beta=0.10)")
+        axes[0].scatter([_float(row["weighted_sd"]) for row in rows], [_float(row["tailgap_beta_0_10"]) for row in rows], color=palette[dataset], label=dataset, alpha=0.72, s=24)
+        axes[1].scatter([_float(row["worst_mean_gap"]) for row in rows], [_float(row["tailgap_beta_0_10"]) for row in rows], color=palette[dataset], label=dataset, alpha=0.72, s=24)
+    axes[0].set(xlabel="Weighted SD", ylabel="Tailgap (beta=0.10)")
+    axes[1].set(xlabel="Worst slice − mean risk", ylabel="Tailgap (beta=0.10)")
     for index, ax in enumerate(axes):
         ax.text(-0.13, 1.04, chr(ord("A") + index), transform=ax.transAxes, fontweight="bold")
         ax.grid(alpha=0.16)
@@ -568,7 +568,7 @@ def audit_four_task_distribution_coverage(
         "schema": f"{SCHEMA}.four_task_distribution_coverage.v1",
         "status": "pass" if all(row["status"] == "pass" for row in coverage_rows) else "fail",
         "expected_tasks": expected, "rows": coverage_rows,
-        "interpretation": "Weighted SD, worst-minus-mean, and GeoBWER are complementary descriptive summaries; the full slice table remains the distribution-level evidence.",
+        "interpretation": "Weighted SD, worst-minus-mean, and Tailgap are complementary descriptive summaries; the full slice table remains the distribution-level evidence.",
     }, indent=2), encoding="utf-8")
     return {"table": coverage_path, "audit": audit_path, "figures": figures[0].parent}
 
@@ -619,7 +619,7 @@ def _write_report(
         "",
         "## Metric interpretation",
         "",
-        "Weighted SD is a symmetric full-distribution comparator. GeoBWER is the deployment-weighted upper-tail excess risk. They are reported together and are not interchangeable.",
+        "Weighted SD is a symmetric full-distribution comparator. Tailgap is the deployment-weighted upper-tail excess risk. They are reported together and are not interchangeable.",
         "",
         "## Local completeness",
         "",
@@ -712,7 +712,7 @@ def run_optimization_1_7(
         "all_primary_distribution_metrics_finite": all(
             math.isfinite(float(row[key]))
             for row in primary
-            for key in ("mean_risk", "weighted_std", "worst_mean_gap", "geobwer_beta_0_10")
+            for key in ("mean_risk", "weighted_std", "worst_mean_gap", "tailgap_beta_0_10")
         ),
         "four_task_metric_and_full_distribution_coverage": json.loads(coverage["audit"].read_text(encoding="utf-8"))["status"] == "pass",
         "full_slice_table_retains_primary_and_low_support": (
@@ -724,17 +724,17 @@ def run_optimization_1_7(
             examples["same_variance_different_upper_tail_A"]["weighted_variance"]
             - examples["same_variance_different_upper_tail_B"]["weighted_variance"]
         ) <= 1e-12,
-        "same_variance_counterexample_changes_geobwer": abs(
-            examples["same_variance_different_upper_tail_A"]["geobwer_beta_0_10"]
-            - examples["same_variance_different_upper_tail_B"]["geobwer_beta_0_10"]
+        "same_variance_counterexample_changes_tailgap": abs(
+            examples["same_variance_different_upper_tail_A"]["tailgap_beta_0_10"]
+            - examples["same_variance_different_upper_tail_B"]["tailgap_beta_0_10"]
         ) > 0.05,
-        "translation_counterexample_preserves_geobwer": abs(
-            examples["same_geobwer_different_body_A"]["geobwer_beta_0_10"]
-            - examples["same_geobwer_different_body_B"]["geobwer_beta_0_10"]
+        "translation_counterexample_preserves_tailgap": abs(
+            examples["same_tailgap_different_body_A"]["tailgap_beta_0_10"]
+            - examples["same_tailgap_different_body_B"]["tailgap_beta_0_10"]
         ) <= 1e-12,
         "levelling_down_is_detected": (
             examples["levelling_down_after"]["mean_risk"] > examples["levelling_down_before"]["mean_risk"]
-            and examples["levelling_down_after"]["geobwer_beta_0_10"] < examples["levelling_down_before"]["geobwer_beta_0_10"]
+            and examples["levelling_down_after"]["tailgap_beta_0_10"] < examples["levelling_down_before"]["tailgap_beta_0_10"]
         ),
         "publication_figures_include_vector_and_raster": (
             any(path.suffix == ".pdf" for path in figures) and any(path.suffix == ".png" for path in figures)

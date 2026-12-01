@@ -73,7 +73,7 @@ def _record(source: str, columns: Sequence[str], protocol: BWERProtocol) -> Inve
     elif protocol.inference_method != "none" and not cluster_ok:
         action = "derive_or_export_independent_clusters"
     else:
-        action = "ready_for_geobwer"
+        action = "ready_for_tailgap"
     return InventoryRecord(
         source=source,
         artifact_kind=_kind(source, columns),
@@ -150,9 +150,9 @@ def write_inventory_report(
     output_dir: str | Path,
 ) -> dict[str, Path]:
     output = ensure_dir(output_dir)
-    csv_path = output / "geobwer_artifact_inventory.csv"
-    json_path = output / "geobwer_artifact_inventory.json"
-    report_path = output / "geobwer_artifact_inventory.md"
+    csv_path = output / "tailgap_artifact_inventory.csv"
+    json_path = output / "tailgap_artifact_inventory.json"
+    report_path = output / "tailgap_artifact_inventory.md"
     rows = []
     for record in records:
         row = dict(record.__dict__)
@@ -169,7 +169,7 @@ def write_inventory_report(
     for record in records:
         counts[record.recommended_action] = counts.get(record.recommended_action, 0) + 1
     lines = [
-        "# GeoBWER Artifact Inventory",
+        "# Tailgap Artifact Inventory",
         "",
         f"- Protocol hash: `{protocol.signature}`",
         f"- Candidate artifacts: {len(records)}",

@@ -1,5 +1,5 @@
 {
-  "schema": "geobwer.canonical_evidence_registry.v1",
+  "schema": "tailgap.canonical_evidence_registry.v1",
   "registry_version": "test-fixture",
   "assets": [
     {

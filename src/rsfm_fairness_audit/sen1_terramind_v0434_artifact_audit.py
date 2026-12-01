@@ -117,7 +117,7 @@ def _audit_probability_export(
     completion = _json(completion_path)
     if (
         completion.get("schema")
-        != "geobwer.sen1floods11.terramind_prediction_protocol.v1"
+        != "tailgap.sen1floods11.terramind_prediction_protocol.v1"
         or int(completion.get("expected_row_count", -1)) != expected_count
         or completion.get("checkpoint_sha256") != checkpoint_sha256
     ):
@@ -208,7 +208,7 @@ def _audit_calibration_failure(root: Path) -> tuple[dict[str, Any], Path]:
     candidates = [float(value) for value in payload.get("candidate_cell_km", [])]
     if (
         payload.get("schema")
-        != "geobwer.sen1floods11.common_spatial_block_calibration_failure.v1"
+        != "tailgap.sen1floods11.common_spatial_block_calibration_failure.v1"
         or payload.get("status") != "calibration_invalid"
         or payload.get("validation_only") is not True
         or payload.get("calibration_panel_scope") != PANEL_SCOPE
@@ -274,7 +274,7 @@ def _audit_engine(root: Path, old_root: Path) -> dict[str, Any]:
     expected_runs = _expected_run_names()
     if (
         completion.get("schema")
-        != "geobwer.sen1floods11.terramind_descriptive_only_panel.v1"
+        != "tailgap.sen1floods11.terramind_descriptive_only_panel.v1"
         or completion.get("status") != "descriptive_only_complete"
         or completion.get("formal_evidence") is not False
         or completion.get("package_version") != TARGET_PACKAGE_VERSION
@@ -293,13 +293,13 @@ def _audit_engine(root: Path, old_root: Path) -> dict[str, Any]:
     ]
     if any(path.exists() for path in forbidden_paths):
         _fail(f"Formal completion/model-panel evidence exists unexpectedly: {forbidden_paths}")
-    forbidden_files = sorted(root.rglob("geobwer_summary.csv"))
+    forbidden_files = sorted(root.rglob("tailgap_summary.csv"))
     formal_output_files = [
         path for path in root.rglob("formal_outputs") if path.is_dir() and any(path.rglob("*"))
     ]
     if forbidden_files or formal_output_files:
         _fail(
-            "Scale-dependent formal GeoBWER artifacts exist despite invalid "
+            "Scale-dependent formal Tailgap artifacts exist despite invalid "
             f"calibration: files={forbidden_files}, dirs={formal_output_files}."
         )
 
@@ -374,7 +374,7 @@ def _audit_engine(root: Path, old_root: Path) -> dict[str, Any]:
         if (
             descriptive.get("status") != "descriptive_only"
             or descriptive.get("formal_evidence") is not False
-            or descriptive.get("inferential_geobwer_run") is not False
+            or descriptive.get("inferential_tailgap_run") is not False
             or descriptive.get("bootstrap_run") is not False
             or descriptive.get("model_panel_inference_run") is not False
         ):
@@ -415,13 +415,13 @@ def _audit_engine(root: Path, old_root: Path) -> dict[str, Any]:
         payload = _json(path)
         if (
             payload.get("schema")
-            == "geobwer.sen1floods11.terramind_formal_panel.v1"
+            == "tailgap.sen1floods11.terramind_formal_panel.v1"
             or payload.get("formal_evidence") is True
             and payload.get("status") in {"complete", "pass"}
         ):
-            _fail(f"Forbidden formal GeoBWER completion found at {path}.")
+            _fail(f"Forbidden formal Tailgap completion found at {path}.")
         for key in (
-            "inferential_geobwer_run",
+            "inferential_tailgap_run",
             "bootstrap_run",
             "model_panel_inference_run",
         ):
@@ -429,7 +429,7 @@ def _audit_engine(root: Path, old_root: Path) -> dict[str, Any]:
                 _fail(f"Forbidden {key}=true found at {path}.")
 
     return {
-        "schema": "geobwer.sen1floods11.terramind_v0434_descriptive_artifact_audit.v1",
+        "schema": "tailgap.sen1floods11.terramind_v0434_descriptive_artifact_audit.v1",
         "status": "pass",
         "formal_evidence": False,
         "audit_mode": "read_only_file_json_count_sha_no_model_or_numeric_recompute",
@@ -463,7 +463,7 @@ def _audit_engine(root: Path, old_root: Path) -> dict[str, Any]:
         "limitations": {
             "spatial_inference_valid": False,
             "descriptive_outputs_complete": True,
-            "inferential_geobwer_available": False,
+            "inferential_tailgap_available": False,
             "bootstrap_significance_available": False,
             "model_panel_inference_available": False,
             "probability_arrays_deserialized_by_audit": False,
